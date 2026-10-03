@@ -1,0 +1,64 @@
+# Virtual environments
+psyche_env/
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Downloaded model weights (can be large)
+models/*/
+!models/.gitkeep
+
+# Logs -- scratch runs. Deliberately untracked: what makes a run evidence is that
+# it declared itself so BEFORE running (see reports/audited-runs/README.md), not
+# that it turned out well. Promotion after the fact is selection, not evidence.
+logs/*
+!logs/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# Testing & coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+reports/*.xml
+reports/*.html
+
+# ...but audited runs ARE evidence and ARE tracked (Matt, 2026-07-25). The two
+# rules above only match direct children of reports/, so this negation is not
+# currently doing any work -- it is here so that a future blanket `reports/`
+# rule cannot silently swallow the only results this project commits.
+!reports/audited-runs/
+!reports/audited-runs/**
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ChromaDB persistent store
+data/chroma/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Mock runs of the panel apparatus (_panel_run.py --mock) exercise plumbing only and are never evidence.
+reports/panel-runs/*-MOCK*/

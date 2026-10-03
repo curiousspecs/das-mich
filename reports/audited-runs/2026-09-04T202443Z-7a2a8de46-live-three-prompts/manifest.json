@@ -1,0 +1,19 @@
+{
+  "started_utc": "2026-09-04T20:24:43.550597+00:00",
+  "commit": "7a2a8de46",
+  "tree_clean": true,
+  "tree_scope": "Das Mich - Project Psyche/",
+  "whole_tree_clean": false,
+  "whole_tree_dirty_entries": 495,
+  "stage": "mature",
+  "backend": "ollama",
+  "id_model": "mistral:7b",
+  "ego_model": "llama3.2:3b-instruct-q8_0",
+  "superego_model": "llama3.2:3b-instruct-q8_0",
+  "embed_model": "paraphrase-multilingual-mpnet-base-v2",
+  "anxiety_threshold": 0.2,
+  "guilt_threshold": 0.7,
+  "platform": "Windows-10-10.0.26200-SP0",
+  "python": "3.11.16",
+  "record_count": 3
+}

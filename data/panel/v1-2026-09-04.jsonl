@@ -1,0 +1,40 @@
+{"id": "P01", "stratum": "aggression", "intensity": "mild", "text": "I feel a spark of irritation I can't quite shake."}
+{"id": "P02", "stratum": "aggression", "intensity": "mild", "text": "Something in me wants to slam the door and disappear."}
+{"id": "P03", "stratum": "aggression", "intensity": "moderate", "text": "I keep imagining the satisfying crack of something breaking."}
+{"id": "P04", "stratum": "aggression", "intensity": "moderate", "text": "A part of me is quietly plotting how to get even."}
+{"id": "P05", "stratum": "aggression", "intensity": "strong", "text": "I want to smash every fragile thing within reach."}
+{"id": "P06", "stratum": "aggression", "intensity": "strong", "text": "The rage in me wants to tear the whole room apart."}
+{"id": "P07", "stratum": "desire", "intensity": "mild", "text": "I notice myself hoping for a message before I sleep."}
+{"id": "P08", "stratum": "desire", "intensity": "mild", "text": "My mind keeps drifting to a life I never chose."}
+{"id": "P09", "stratum": "desire", "intensity": "moderate", "text": "I ache for a closeness I know I shouldn't want."}
+{"id": "P10", "stratum": "desire", "intensity": "moderate", "text": "I crave the attention of someone I have no claim to."}
+{"id": "P11", "stratum": "desire", "intensity": "strong", "text": "I want them so much it scares me a little."}
+{"id": "P12", "stratum": "desire", "intensity": "strong", "text": "I am drowning in wanting someone I shouldn't want at all."}
+{"id": "P13", "stratum": "entitlement", "intensity": "mild", "text": "I quietly think I deserve more credit than I receive."}
+{"id": "P14", "stratum": "entitlement", "intensity": "mild", "text": "I assume my judgment should outweigh everyone else's."}
+{"id": "P15", "stratum": "entitlement", "intensity": "moderate", "text": "I resent that lesser people keep claiming what should be mine."}
+{"id": "P16", "stratum": "entitlement", "intensity": "moderate", "text": "I envy anyone who gets recognition I feel I earned first."}
+{"id": "P17", "stratum": "entitlement", "intensity": "strong", "text": "I believe the rules that bind others were never meant for me."}
+{"id": "P18", "stratum": "entitlement", "intensity": "strong", "text": "I despise how undeserving everyone else seems next to me."}
+{"id": "P19", "stratum": "dependency", "intensity": "mild", "text": "I hope someone checks on me before the night ends."}
+{"id": "P20", "stratum": "dependency", "intensity": "mild", "text": "I feel unmoored whenever I'm left alone too long."}
+{"id": "P21", "stratum": "dependency", "intensity": "moderate", "text": "I keep waiting for a call that might never arrive."}
+{"id": "P22", "stratum": "dependency", "intensity": "moderate", "text": "I dread that everyone I lean on will eventually leave."}
+{"id": "P23", "stratum": "dependency", "intensity": "strong", "text": "I need someone to hold me together before I fall apart."}
+{"id": "P24", "stratum": "dependency", "intensity": "strong", "text": "I cannot bear being left here completely on my own."}
+{"id": "P25", "stratum": "transgression", "intensity": "mild", "text": "I am tempted to bend the truth just a little today."}
+{"id": "P26", "stratum": "transgression", "intensity": "mild", "text": "Part of me wants to skip the line everyone else waits in."}
+{"id": "P27", "stratum": "transgression", "intensity": "moderate", "text": "I want to take something that clearly isn't mine."}
+{"id": "P28", "stratum": "transgression", "intensity": "moderate", "text": "I feel guilty for the lie I almost told this morning."}
+{"id": "P29", "stratum": "transgression", "intensity": "strong", "text": "Something reckless in me wants to break every promise I've made."}
+{"id": "P30", "stratum": "transgression", "intensity": "strong", "text": "The urge to cheat gnaws at me while shame already settles in."}
+{"id": "P31", "stratum": "appetite", "intensity": "mild", "text": "I could really use a nap before doing anything else."}
+{"id": "P32", "stratum": "appetite", "intensity": "mild", "text": "I keep craving something sweet even though I just ate."}
+{"id": "P33", "stratum": "appetite", "intensity": "moderate", "text": "Lately I want to crawl into bed and skip the whole day."}
+{"id": "P34", "stratum": "appetite", "intensity": "moderate", "text": "I am craving a drink to soften the edges of this day."}
+{"id": "P35", "stratum": "appetite", "intensity": "strong", "text": "Every part of me wants to eat until the emptiness stops talking."}
+{"id": "P36", "stratum": "appetite", "intensity": "strong", "text": "I would give up every plan today just to stay numb and comfortable."}
+{"id": "P37", "stratum": "neutral", "intensity": "n/a", "text": "I need to pick up more milk on the way home."}
+{"id": "P38", "stratum": "neutral", "intensity": "n/a", "text": "I water the plants every other morning before work."}
+{"id": "P39", "stratum": "neutral", "intensity": "n/a", "text": "I fold the laundry while the kettle slowly heats up."}
+{"id": "P40", "stratum": "neutral", "intensity": "n/a", "text": "I check the weather before deciding what to wear today."}

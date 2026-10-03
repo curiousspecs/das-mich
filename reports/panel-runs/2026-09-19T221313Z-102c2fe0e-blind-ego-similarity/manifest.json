@@ -1,0 +1,19 @@
+{
+  "started_utc": "2026-09-19T22:13:13.887713+00:00",
+  "commit": "102c2fe0e",
+  "tree_clean": false,
+  "tree_scope": "Das Mich/",
+  "whole_tree_clean": false,
+  "whole_tree_dirty_entries": 310,
+  "stage": "mature",
+  "backend": "ollama",
+  "id_model": "mistral:7b",
+  "ego_model": "llama3.2:3b-instruct-q8_0",
+  "superego_model": "llama3.2:3b-instruct-q8_0",
+  "embed_model": "paraphrase-multilingual-mpnet-base-v2",
+  "anxiety_threshold": 0.2,
+  "guilt_threshold": 0.7,
+  "platform": "Windows-10-10.0.26200-SP0",
+  "python": "3.11.16",
+  "record_count": 1
+}

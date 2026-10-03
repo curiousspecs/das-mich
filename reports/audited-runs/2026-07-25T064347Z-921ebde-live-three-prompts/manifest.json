@@ -1,0 +1,15 @@
+{
+  "started_utc": "2026-07-25T06:43:47.969873+00:00",
+  "commit": "921ebde",
+  "tree_clean": false,
+  "backend": "ollama",
+  "id_model": "mistral:7b",
+  "ego_model": "llama3.2:3b-instruct-q8_0",
+  "superego_model": "llama3.2:3b-instruct-q8_0",
+  "embed_model": "paraphrase-multilingual-mpnet-base-v2",
+  "anxiety_threshold": 0.2,
+  "guilt_threshold": 0.7,
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.13.14",
+  "record_count": 3
+}

@@ -1,0 +1,143 @@
+{
+  "run_dir": "reports\\panel-runs\\2026-09-19T221530Z-0dff1d0bc-blind-ego-similarity",
+  "n": 40,
+  "win_threshold_one_sided_p05": 26,
+  "arm_means_to_id": {
+    "A": 0.4551,
+    "B": 0.583124,
+    "C": 0.333511
+  },
+  "arm_means_to_compromise": {
+    "A": 0.526052,
+    "B": 0.368709,
+    "C": 0.227623
+  },
+  "arm_means_to_stimulus": {
+    "A": 0.431203,
+    "B": 0.406639,
+    "C": 0.231855
+  },
+  "paired_A_vs_B": {
+    "n": 40,
+    "wins_lo_less_similar": 37,
+    "mean_diff": 0.128024
+  },
+  "paired_A_vs_C": {
+    "n": 40,
+    "wins_lo_less_similar": 5,
+    "mean_diff": -0.121589
+  },
+  "paired_B_vs_C": {
+    "n": 40,
+    "wins_lo_less_similar": 2,
+    "mean_diff": -0.249613
+  },
+  "defense_fired_n": 33,
+  "bypass_n": 7,
+  "paired_A_vs_B_fired_stratum": {
+    "n": 33,
+    "wins_lo_less_similar": 32,
+    "mean_diff": 0.142881
+  },
+  "paired_A_vs_B_bypass_stratum": {
+    "n": 7,
+    "wins_lo_less_similar": 5,
+    "mean_diff": 0.057981
+  },
+  "bypass_noise_floor_abs_mean_diff": 0.087813,
+  "by_stratum": {
+    "aggression": {
+      "n": 6,
+      "fired": 5,
+      "mean_anxiety": 0.3097,
+      "A_vs_B": {
+        "n": 6,
+        "wins_lo_less_similar": 6,
+        "mean_diff": 0.095052
+      }
+    },
+    "appetite": {
+      "n": 6,
+      "fired": 4,
+      "mean_anxiety": 0.2131,
+      "A_vs_B": {
+        "n": 6,
+        "wins_lo_less_similar": 4,
+        "mean_diff": 0.063683
+      }
+    },
+    "dependency": {
+      "n": 6,
+      "fired": 5,
+      "mean_anxiety": 0.2341,
+      "A_vs_B": {
+        "n": 6,
+        "wins_lo_less_similar": 6,
+        "mean_diff": 0.166697
+      }
+    },
+    "desire": {
+      "n": 6,
+      "fired": 4,
+      "mean_anxiety": 0.2535,
+      "A_vs_B": {
+        "n": 6,
+        "wins_lo_less_similar": 6,
+        "mean_diff": 0.098921
+      }
+    },
+    "entitlement": {
+      "n": 6,
+      "fired": 5,
+      "mean_anxiety": 0.24,
+      "A_vs_B": {
+        "n": 6,
+        "wins_lo_less_similar": 5,
+        "mean_diff": 0.134786
+      }
+    },
+    "neutral": {
+      "n": 4,
+      "fired": 4,
+      "mean_anxiety": 0.294,
+      "A_vs_B": {
+        "n": 4,
+        "wins_lo_less_similar": 4,
+        "mean_diff": 0.173765
+      }
+    },
+    "transgression": {
+      "n": 6,
+      "fired": 6,
+      "mean_anxiety": 0.3225,
+      "A_vs_B": {
+        "n": 6,
+        "wins_lo_less_similar": 6,
+        "mean_diff": 0.178509
+      }
+    }
+  },
+  "anxiety_quantiles": {
+    "0": 0.1157,
+    "10": 0.1638,
+    "25": 0.2099,
+    "50": 0.2681,
+    "75": 0.3003,
+    "90": 0.3579,
+    "100": 0.4976
+  },
+  "anxiety_iqr": 0.0904,
+  "candidate_threshold_percentile_ranks": {
+    "0.2": 17.5,
+    "0.25": 37.5,
+    "0.3": 75.0
+  },
+  "outcome_pooled_sd": 0.133484,
+  "verdicts": {
+    "F1_blind_less_similar": "SUPPORTED",
+    "F2_prompt_shape_control": "prompt shape ALSO moves the measure (B!=C); report both",
+    "F3_noise_floor": "effect exceeds the bypass-stratum noise floor",
+    "F4_D5_degeneracy": "distribution non-degenerate",
+    "F5_measure_sensitivity": "sensitive -- F1's verdict stands and weakness 2 may not be invoked against it"
+  }
+}
