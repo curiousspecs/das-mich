@@ -8,14 +8,17 @@ words of ours. Phrases of one instruction are joined by a newline and nothing el
 The three agencies are never named: no phrase contains "Ich", "Es", "Über-Ich" (as
 nouns) or "Id", "Ego", "Superego" (`NAMES` below; tests/test_run2.py checks it).
 
-Where the German text was not available when this was built, the entry is a
-`Placeholder` that says exactly which passage is needed. A live run refuses to send a
-placeholder to a model (`instruction(..., allow_placeholder=False)`).
+An entry whose German text is not yet to hand is a `Placeholder` that says exactly
+which passage is needed. A live run refuses to send a placeholder to a model
+(`instruction(..., allow_placeholder=False)`).
 
-Transcription. The texts are uncorrected OCR of first editions. A phrase is copied
-with line-break hyphenation joined, letter-spaced emphasis closed up and stray OCR
-marks dropped; no letter of a word is changed. `tools/verify_run2_sources.py` checks
-each phrase against the OCR file, comparing letters and digits only.
+Transcription. The texts are uncorrected OCR of first editions, in their own
+orthography (1900: "Werthigkeiten", "concreten"). A phrase is copied with line-break
+hyphenation joined, letter-spaced emphasis closed up and stray OCR marks dropped. A
+word the OCR misread is corrected only where the German leaves no doubt, and the
+correction is listed on the phrase (`ocr_fixes`) and in the sources table; none has
+been checked against a page image. `tools/verify_run2_sources.py` checks each phrase,
+with its corrections undone, against the OCR file, comparing letters and digits only.
 
 `run2/SOURCES.md` is generated from this module (`python tools/verify_run2_sources.py
 --write-table`); edit here, not there.
@@ -61,7 +64,15 @@ HSA = Source(
     ocr_file="Freud - 1926 - Hemmung, Symptom und Angst (DE) -ocr.txt",
     sha256="0d2347f2e342e7293b76ebb09b8c3f3d4dc64752371df93a1010dc28ddc80d5c",
 )
-SOURCES = {s.key: s for s in (ICH_ES, VERDRAENGUNG, HSA)}
+TRAUMDEUTUNG = Source(
+    key="traumdeutung-1900",
+    work="Die Traumdeutung",
+    edition="Leipzig und Wien: Franz Deuticke, 1900 (first edition; scan from the "
+            "International Psychoanalytic University Berlin collection)",
+    ocr_file="Freud - 1900 - Die Traumdeutung (DE) -ocr.txt",
+    sha256="f763aebb0d7bc6966841dfccbae8814518d7f7878b3e33ae73f64a49de9e32ff",
+)
+SOURCES = {s.key: s for s in (ICH_ES, VERDRAENGUNG, HSA, TRAUMDEUTUNG)}
 
 
 @dataclass(frozen=True)
@@ -69,6 +80,19 @@ class Phrase:
     text: str
     source: Source
     location: str      # chapter and page of the edition named in `source`
+    # OCR misreadings corrected in `text`, as (OCR reading, word as sent). Each is a
+    # correction from the German alone, not checked against the page image. The
+    # verifier applies them in reverse, so it still checks the phrase against the file.
+    ocr_fixes: tuple[tuple[str, str], ...] = ()
+
+    def as_ocr(self) -> str:
+        """`text` with each correction undone: what the OCR file should contain."""
+        out = self.text
+        for ocr, sent in self.ocr_fixes:
+            if sent not in out:
+                raise ValueError(f"correction {sent!r} not in phrase {self.text[:40]!r}")
+            out = out.replace(sent, ocr, 1)
+        return out
 
 
 @dataclass(frozen=True)
@@ -160,40 +184,50 @@ DEFENSE: dict[str, tuple[Item, ...]] = {
 }
 
 # -- The dream-work ---------------------------------------------------------------------
-# Die Traumdeutung was not available in German where this was built (not in the
-# owner's Sources folder; the build machine had no web access). Section letters are
-# those of chapter VI, "Die Traumarbeit", in the editions from 1914 on.
+# Section letters and pages are those of the first edition (1900), ch. VI.
 
-_TD = "Die Traumdeutung, ch. VI Die Traumarbeit"
+_TD = "VI. Die Traumarbeit"
 
 DREAM: dict[str, tuple[Item, ...]] = {
     # Step 2 is algorithmic (embedding centroid); no model receives this. It is listed
-    # so the sources table is complete once the passage is supplied.
+    # so the sources table covers all four.
     "condensation": (
-        Placeholder(f"{_TD}, section A Die Verdichtungsarbeit: Freud's statement of what "
-                    "Verdichtung is and does (the opening comparison of Trauminhalt and "
-                    "Traumgedanken: the dream is knapp, armselig, lakonisch against the "
-                    "extent of the dream-thoughts)."),
+        Phrase("dass hier eine grossartige Verdichtungsarbeit geleistet wurde",
+               TRAUMDEUTUNG, f"{_TD}, a) Die Verdichtungsarbeit, p. 191"),
+        Phrase("Der Traum ist knapp, armselig, lakonisch im Vergleich zu dem Umfang und "
+               "zur Reichhaltigkeit der Traumgedanken.",
+               TRAUMDEUTUNG, f"{_TD}, a) Die Verdichtungsarbeit, p. 191",
+               ocr_fixes=(("Ileichhaltigkeit", "Reichhaltigkeit"),)),
     ),
     "displacement": (
-        Placeholder(f"{_TD}, section B Die Verschiebungsarbeit: the sentence(s) stating "
-                    "that in the dream-work a psychische Macht strips the psychically "
-                    "valuable elements of their intensity and, by way of Überdeterminierung, "
-                    "makes new values out of elements of low value (Übertragung und "
-                    "Verschiebung der psychischen Intensitäten)."),
+        Phrase("bei der Traumarbeit eine psychische Macht sich äussert, die einerseits die "
+               "psychisch hochwerthigen Elemente ihrer Intensität entkleidet, und "
+               "andererseits auf dem Wege der Ueberdeterminirung aus minderwerthigen neue "
+               "Werthigkeiten schafft, die dann in den Trauminhalt gelangen.",
+               TRAUMDEUTUNG, f"{_TD}, b) Die Verschiebungsarbeit, p. 211",
+               ocr_fixes=(("anf dem", "auf dem"), ("mindcrwcrthigen", "minderwerthigen"))),
+        Phrase("eine Uebertragung und Verschiebung der psychischen Intensitäten der "
+               "einzelnen Elemente",
+               TRAUMDEUTUNG, f"{_TD}, b) Die Verschiebungsarbeit, p. 211",
+               ocr_fixes=(("Inteusitüten", "Intensitäten"),)),
     ),
     "representability": (
-        Placeholder(f"{_TD}, section D Die Rücksicht auf Darstellbarkeit: the sentence(s) "
-                    "stating that the displacement runs toward exchanging a colourless, "
-                    "abstract expression of the dream-thought for a pictorial, concrete one "
-                    "(ein bildlicher und konkreter Ausdruck), and why that serves the dream."),
+        Phrase("Die Verschiebung erfolgt in der Regel nach der Richtung, dass ein farbloser "
+               "und abstracter Ausdruck des Traumgedankens gegen einen bildlichen und "
+               "concreten eingetauscht wird.",
+               TRAUMDEUTUNG, f"{_TD}, d) Die Rücksicht auf Darstellbarkeit, p. 230"),
+        Phrase("Das Bildliche ist für den Traum darstellungsfähig",
+               TRAUMDEUTUNG, f"{_TD}, d) Die Rücksicht auf Darstellbarkeit, p. 230",
+               ocr_fixes=(("darste11ungsfähig", "darstellungsfähig"),)),
     ),
     "secondary_revision": (
-        Placeholder(f"{_TD}, section I Die sekundäre Bearbeitung (section H in editions "
-                    "before 1914): the sentence(s) stating what this function does to the "
-                    "dream content (fills the gaps with its Flicken und Fetzen, so that the "
-                    "dream loses the appearance of absurdity and incoherence and approaches "
-                    "the pattern of an intelligible experience)."),
+        Phrase("mit ihren Fetzen und Flicken stopft sie die Lücken im Aufbau des Traumes.",
+               TRAUMDEUTUNG, f"{_TD}, h) Die secundäre Bearbeitung, p. 287"),
+        Phrase("Die Folge ihrer Bemühung ist, dass der Traum den Anschein der Absurdität "
+               "und Zusammenhanglosigkeit verliert und sich dem Vorbilde eines "
+               "verständlichen Erlebnisses annähert.",
+               TRAUMDEUTUNG, f"{_TD}, h) Die secundäre Bearbeitung, p. 287",
+               ocr_fixes=(("2usammenhanglosigkeit", "Zusammenhanglosigkeit"),)),
     ),
 }
 
@@ -233,7 +267,10 @@ def sources_table() -> str:
         for k, items in d.items():
             for it in items:
                 if isinstance(it, Phrase):
-                    rows.append(f"| {g}/{k} | {it.text} | {it.source.work} "
+                    fixes = "".join(f" (OCR reads \"{o}\" for \"{w}\"; corrected, "
+                                    "not checked against the page image)"
+                                    for o, w in it.ocr_fixes)
+                    rows.append(f"| {g}/{k} | {it.text}{fixes} | {it.source.work} "
                                 f"[{it.source.key}] | {it.location} |")
                 else:
                     rows.append(f"| {g}/{k} | PLACEHOLDER | (needed) | {it.needed} |")

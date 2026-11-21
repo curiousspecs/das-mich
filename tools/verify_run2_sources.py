@@ -93,7 +93,7 @@ def main(argv=None) -> int:
                 if it.source.key not in cache:
                     continue
                 hay, lines = cache[it.source.key]
-                needle, _ = _alnum(it.text)
+                needle, _ = _alnum(it.as_ocr())
                 at = hay.find(needle)
                 if at < 0:
                     print(f"NOT FOUND {g}/{k}: {it.text[:60]!r}")

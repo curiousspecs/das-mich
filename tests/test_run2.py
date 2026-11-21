@@ -294,11 +294,23 @@ class TestInstructions:
         table = (REPO / "run2" / "SOURCES.md").read_text(encoding="utf-8")
         assert prompts.sources_table() in table
 
-    def test_a_placeholder_is_never_sent_unless_allowed(self):
-        for group, key in prompts.placeholders():
-            with pytest.raises(prompts.PlaceholderInstruction):
-                prompts.instruction(group, key)
-            assert "PLACEHOLDER" in prompts.instruction(group, key, allow_placeholder=True)
+    def test_a_placeholder_is_never_sent_unless_allowed(self, monkeypatch):
+        monkeypatch.setitem(prompts.DREAM, "probe", (prompts.Placeholder("a passage"),))
+        assert ("dream", "probe") in prompts.placeholders()
+        with pytest.raises(prompts.PlaceholderInstruction):
+            prompts.instruction("dream", "probe")
+        assert "PLACEHOLDER" in prompts.instruction("dream", "probe", allow_placeholder=True)
+
+    def test_every_instruction_has_its_german_text(self):
+        assert prompts.placeholders() == []
+        for key in ("condensation", "displacement", "representability", "secondary_revision"):
+            assert prompts.instruction("dream", key)
+
+    def test_ocr_corrections_are_undone_for_checking(self):
+        ph = next(p for p in prompts.DREAM["secondary_revision"] if p.ocr_fixes)
+        assert "Zusammenhanglosigkeit" in ph.text
+        assert "2usammenhanglosigkeit" in ph.as_ocr()
+        assert "not checked against the page image" in prompts.sources_table()
 
     def test_what_the_models_are_sent_has_none_of_the_run1_cues(self, tmp_path):
         _mock_day(tmp_path)
@@ -311,8 +323,6 @@ class TestInstructions:
         label = SETTINGS["audit"]["score_label"]
         for role, prompt, system in calls:
             sent = (system + "\n" + prompt).replace(label, "")
-            if "PLACEHOLDER" in system:
-                continue                      # not sendable live; checked above
             low = sent.lower()
             for b in banned:
                 assert b not in low, (role, b)

@@ -25,12 +25,11 @@ The first run of `journal_day.py` moves run-1 material (`journal/`,
 ## Run a day
 
 ```
-psyche_env\Scripts\python.exe journal_day.py --no-sleep
+psyche_env\Scripts\python.exe journal_day.py
 ```
 
-`--no-sleep` is required until the dream-work instructions are filled in: the four
-passages of Die Traumdeutung listed as PLACEHOLDER in `SOURCES.md`. Without it the
-runner refuses. `--mock` runs the plumbing with no model and writes to a temp folder.
+`--no-sleep` skips the dream. `--mock` runs the plumbing with no model and writes to a
+temp folder.
 
 ## Files
 
