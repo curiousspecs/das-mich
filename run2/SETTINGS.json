@@ -7,6 +7,11 @@
     "rule": "Day 1: the day-1 prompt. Every later prompt is the last sentence of the most recent entry in the run-2 conscious history (entries the audit approved; a vetoed entry is never used). Sentences are split after . ! or ? followed by whitespace, and at line breaks; the last piece that contains a letter or digit is used, whole and unchanged. If the history is empty the day-1 prompt is used again. No model takes part in the choice."
   },
 
+  "instructions": {
+    "editions": ["de", "se", "rse"],
+    "layout": "Each German phrase is followed on the next lines by the same passage in the Standard Edition and then in the Revised Standard Edition. Nothing else is added."
+  },
+
   "censor": {
     "anxiety_threshold": 0.20,
     "embedder": "paraphrase-multilingual-mpnet-base-v2"

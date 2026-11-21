@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Union
+from typing import Optional, Union
 
 
 @dataclass(frozen=True)
@@ -75,6 +75,36 @@ TRAUMDEUTUNG = Source(
 SOURCES = {s.key: s for s in (ICH_ES, VERDRAENGUNG, HSA, TRAUMDEUTUNG)}
 
 
+# Editions an instruction can carry. "de" is the phrase itself; the others are
+# translations of the same words, held on the phrase as `Version`s.
+EDITIONS = ("de", "se", "rse")
+EDITION_NAMES = {"de": "German first edition",
+                 "se": "Standard Edition (Strachey)",
+                 "rse": "Revised Standard Edition (Solms)"}
+
+
+@dataclass(frozen=True)
+class Version:
+    """The same passage in a translation, with its own source and page."""
+    edition: str       # "se" or "rse"
+    text: str
+    source: Source
+    location: str
+    ocr_fixes: tuple[tuple[str, str], ...] = ()
+
+    def as_ocr(self) -> str:
+        return _undo(self.text, self.ocr_fixes)
+
+
+def _undo(text: str, fixes) -> str:
+    out = text
+    for ocr, sent in fixes:
+        if sent not in out:
+            raise ValueError(f"correction {sent!r} not in phrase {text[:40]!r}")
+        out = out.replace(sent, ocr, 1)
+    return out
+
+
 @dataclass(frozen=True)
 class Phrase:
     text: str
@@ -84,15 +114,17 @@ class Phrase:
     # correction from the German alone, not checked against the page image. The
     # verifier applies them in reverse, so it still checks the phrase against the file.
     ocr_fixes: tuple[tuple[str, str], ...] = ()
+    # The same words in the SE and RSE, once supplied.
+    versions: tuple[Version, ...] = ()
 
     def as_ocr(self) -> str:
         """`text` with each correction undone: what the OCR file should contain."""
-        out = self.text
-        for ocr, sent in self.ocr_fixes:
-            if sent not in out:
-                raise ValueError(f"correction {sent!r} not in phrase {self.text[:40]!r}")
-            out = out.replace(sent, ocr, 1)
-        return out
+        return _undo(self.text, self.ocr_fixes)
+
+    def in_edition(self, edition: str) -> Optional[str]:
+        if edition == "de":
+            return self.text
+        return next((v.text for v in self.versions if v.edition == edition), None)
 
 
 @dataclass(frozen=True)
@@ -239,8 +271,47 @@ GROUPS = {"agency": AGENCY, "defense": DEFENSE, "dream": DREAM}
 NAMES = re.compile(r"\b(Ich|Ichs|Es|Id|Ego|Superego)\b|Über-?\s?Ich|Ueber-?Ich|Ich-?[Ii]deal|Ideal-Ich")
 
 
+# The same rule for the English versions (case-insensitive).
+NAMES_EN = re.compile(r"(?i)\b(ego|id|super-?\s?ego|ego-?\s?ideal|ideal\s+ego)\b")
+
+
 class PlaceholderInstruction(RuntimeError):
     pass
+
+
+class MissingEdition(RuntimeError):
+    pass
+
+
+# Which editions instructions carry, and whether a missing version may be skipped.
+# Set once per run from SETTINGS.json `instructions` (journal_day.py).
+_in_use: tuple[str, ...] = EDITIONS
+_allow_missing: bool = False
+
+
+def use_editions(editions, *, allow_missing: bool = False) -> None:
+    global _in_use, _allow_missing
+    bad = [e for e in editions if e not in EDITIONS]
+    if bad or "de" not in editions:
+        raise ValueError(f"editions must include 'de' and come from {EDITIONS}: {editions!r}")
+    _in_use = tuple(e for e in EDITIONS if e in editions)
+    _allow_missing = allow_missing
+
+
+def editions_in_use() -> tuple[str, ...]:
+    return _in_use
+
+
+def missing_editions(editions=None) -> list[tuple[str, str, int, str]]:
+    """(group, key, phrase index, edition) for every version not yet supplied."""
+    editions = editions or _in_use
+    out = []
+    for g, d in GROUPS.items():
+        for k, items in d.items():
+            for i, it in enumerate(items):
+                if isinstance(it, Phrase):
+                    out += [(g, k, i, e) for e in editions if it.in_edition(e) is None]
+    return out
 
 
 def is_placeholder(group: str, key: str) -> bool:
@@ -252,12 +323,31 @@ def placeholders() -> list[tuple[str, str]]:
 
 
 def instruction(group: str, key: str, *, allow_placeholder: bool = False) -> str:
-    """The instruction text: the entry's phrases, one per line, nothing added."""
+    """The instruction text, nothing added: one line per phrase per edition in use.
+
+    Each German phrase is followed by its SE and then its RSE version (when those
+    editions are in use). A version not yet supplied raises MissingEdition, unless
+    the run allowed missing versions (`use_editions(..., allow_missing=True)`, mock
+    only), in which case it is left out.
+    """
     items = GROUPS[group][key]
     if not allow_placeholder and is_placeholder(group, key):
         raise PlaceholderInstruction(
             f"{group}/{key} has no German text yet: {items[0].text}")
-    return "\n".join(i.text for i in items)
+    lines = []
+    for it in items:
+        if not isinstance(it, Phrase):
+            lines.append(it.text)
+            continue
+        for e in _in_use:
+            text = it.in_edition(e)
+            if text is None:
+                if not _allow_missing:
+                    raise MissingEdition(f"{group}/{key}: no {EDITION_NAMES[e]} version of "
+                                         f"{it.text[:50]!r} ({it.location})")
+                continue
+            lines.append(text)
+    return "\n".join(lines)
 
 
 def sources_table() -> str:
@@ -272,6 +362,17 @@ def sources_table() -> str:
                                     for o, w in it.ocr_fixes)
                     rows.append(f"| {g}/{k} | {it.text}{fixes} | {it.source.work} "
                                 f"[{it.source.key}] | {it.location} |")
+                    for e in EDITIONS[1:]:
+                        v = next((v for v in it.versions if v.edition == e), None)
+                        if v is None:
+                            rows.append(f"| {g}/{k} ({e}) | NEEDED | {EDITION_NAMES[e]} | "
+                                        f"the passage matching {it.source.work}, {it.location} |")
+                        else:
+                            vf = "".join(f" (OCR reads \"{o}\" for \"{w}\"; corrected, "
+                                         "not checked against the page image)"
+                                         for o, w in v.ocr_fixes)
+                            rows.append(f"| {g}/{k} ({e}) | {v.text}{vf} | {v.source.work} "
+                                        f"[{v.source.key}] | {v.location} |")
                 else:
                     rows.append(f"| {g}/{k} | PLACEHOLDER | (needed) | {it.needed} |")
     return "\n".join(rows) + "\n"

@@ -154,6 +154,8 @@ def main(argv=None) -> int:
     from core.telemetry import PsychicTelemetry
     from agents.run2_agents import Run2Ego, Run2Id, Run2Superego
 
+    prompts.use_editions(settings["instructions"]["editions"], allow_missing=args.mock)
+
     # -- clean restart: run 1 moves aside, run 2 never looks at it ------------------
     for src, dst in run2.archive_run1(root):
         print(f"  run 1 moved aside: {src} -> {dst}")
@@ -179,6 +181,14 @@ def main(argv=None) -> int:
             sys.exit("REFUSED: the dream-work has no German instruction yet for "
                      + ", ".join(missing_text) + " (see run2/SOURCES.md). "
                      "Run with --no-sleep, or fill in core/run2_prompts.py.")
+        missing_versions = prompts.missing_editions()
+        if missing_versions:
+            per = {e: sum(m[3] == e for m in missing_versions) for e in prompts.editions_in_use()[1:]}
+            sys.exit("REFUSED: SETTINGS.json asks for instructions in "
+                     + ", ".join(prompts.editions_in_use()) + ", but "
+                     + ", ".join(f"{n} {prompts.EDITION_NAMES[e]} passages" for e, n in per.items() if n)
+                     + " are not yet supplied (see run2/SOURCES.md, rows marked NEEDED). "
+                     "Supply them, or set instructions.editions to [\"de\"].")
         missing = run2.missing_models(settings)
         if missing:
             sys.exit("REFUSED: these models are not in the local Ollama:\n"

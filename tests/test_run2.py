@@ -417,3 +417,56 @@ def test_mock_day_one_and_day_two_end_to_end(tmp_path):
     assert all(not r["blindness_violations"] for r in recs)
     state = json.loads((tmp_path / "run2" / "journal" / "state.json").read_text("utf-8"))
     assert state["days_completed"] == 2
+
+
+# -- Three editions per phrase ---------------------------------------------------------------
+
+class TestEditions:
+    def _phrase_with_versions(self):
+        p = prompts.AGENCY["ego"][0]
+        src = prompts.Source("se-test", "The Ego and the Id", "test", "x.txt", "")
+        return prompts.Phrase(p.text, p.source, p.location, versions=(
+            prompts.Version("se", "represents what may be called reason", src, "p. 25"),
+            prompts.Version("rse", "represents what may be called reason and good sense",
+                            src, "p. 1")))
+
+    def test_each_german_line_is_followed_by_its_se_then_rse_version(self, monkeypatch):
+        ph = self._phrase_with_versions()
+        monkeypatch.setitem(prompts.AGENCY, "ego", (ph,))
+        prompts.use_editions(["de", "se", "rse"])
+        try:
+            assert prompts.instruction("agency", "ego").split("\n") == [
+                ph.text, "represents what may be called reason",
+                "represents what may be called reason and good sense"]
+            prompts.use_editions(["de"])
+            assert prompts.instruction("agency", "ego") == ph.text
+        finally:
+            prompts.use_editions(prompts.EDITIONS)
+
+    def test_a_missing_version_refuses_unless_allowed(self):
+        prompts.use_editions(["de", "se", "rse"])
+        try:
+            with pytest.raises(prompts.MissingEdition):
+                prompts.instruction("agency", "id")
+            prompts.use_editions(["de", "se", "rse"], allow_missing=True)
+            assert prompts.instruction("agency", "id").split("\n")[0] == \
+                prompts.AGENCY["id"][0].text
+        finally:
+            prompts.use_editions(prompts.EDITIONS)
+
+    def test_settings_ask_for_all_three(self):
+        assert SETTINGS["instructions"]["editions"] == ["de", "se", "rse"]
+
+    def test_every_phrase_is_listed_as_needed_until_supplied(self):
+        missing = prompts.missing_editions(prompts.EDITIONS)
+        table = prompts.sources_table()
+        assert table.count("| NEEDED |") == len(missing)
+
+    def test_english_versions_of_agency_phrases_are_checked_for_names(self):
+        assert prompts.NAMES_EN.search("the ego represents")
+        assert prompts.NAMES_EN.search("the super-ego")
+        assert not prompts.NAMES_EN.search("represents what may be called reason")
+        for key, items in prompts.AGENCY.items():
+            for it in items:
+                for v in it.versions:
+                    assert not prompts.NAMES_EN.search(v.text), (key, v.text)

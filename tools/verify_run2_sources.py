@@ -48,7 +48,7 @@ def _alnum(text: str) -> tuple[str, list[int]]:
 
 def write_table() -> Path:
     body = TABLE_HEAD + P.sources_table() + "\n## Editions\n\n"
-    for s in P.SOURCES.values():
+    for s in P.SOURCES.values():  # translations are listed once supplied
         sha = s.sha256 or "not recorded"
         body += f"- **[{s.key}]** {s.work}. {s.edition}. OCR file: `{s.ocr_file}` (sha256 {sha}).\n"
     out = HERE / "run2" / "SOURCES.md"
@@ -68,7 +68,13 @@ def main(argv=None) -> int:
 
     failures = 0
     cache: dict[str, tuple[str, list[int]]] = {}
-    for key, src in P.SOURCES.items():
+    sources = dict(P.SOURCES)
+    for d in P.GROUPS.values():
+        for items in d.values():
+            for it in items:
+                for v in getattr(it, "versions", ()):
+                    sources.setdefault(v.source.key, v.source)
+    for key, src in sources.items():
         path = next((p for p in (args.source_dir / src.ocr_file,
                                  args.source_dir / f"{key}.txt") if p.exists()), None)
         if path is None:
@@ -90,18 +96,23 @@ def main(argv=None) -> int:
                 if isinstance(it, P.Placeholder):
                     print(f"PLACEHOLDER {g}/{k}")
                     continue
-                if it.source.key not in cache:
-                    continue
-                hay, lines = cache[it.source.key]
-                needle, _ = _alnum(it.as_ocr())
-                at = hay.find(needle)
-                if at < 0:
-                    print(f"NOT FOUND {g}/{k}: {it.text[:60]!r}")
-                    failures += 1
-                else:
-                    n = hay.count(needle)
-                    print(f"found    {g}/{k} line {lines[at]} ({n}x) [{it.location}]: "
-                          f"{it.text[:50]!r}")
+                for label, entry in [("de", it), *[(v.edition, v) for v in it.versions]]:
+                    if entry.source.key not in cache:
+                        continue
+                    hay, lines = cache[entry.source.key]
+                    needle, _ = _alnum(entry.as_ocr())
+                    at = hay.find(needle)
+                    if at < 0:
+                        print(f"NOT FOUND {g}/{k} ({label}): {entry.text[:60]!r}")
+                        failures += 1
+                    else:
+                        n = hay.count(needle)
+                        print(f"found    {g}/{k} ({label}) line {lines[at]} ({n}x) "
+                              f"[{entry.location}]: {entry.text[:50]!r}")
+    missing = P.missing_editions(P.EDITIONS)
+    if missing:
+        print(f"versions not yet supplied: {len(missing)} "
+              f"(se {sum(m[3] == 'se' for m in missing)}, rse {sum(m[3] == 'rse' for m in missing)})")
     print("FAILED" if failures else "all phrases found")
     return 1 if failures else 0
 

@@ -28,6 +28,10 @@ The first run of `journal_day.py` moves run-1 material (`journal/`,
 psyche_env\Scripts\python.exe journal_day.py
 ```
 
+The runner refuses until every phrase has its Standard Edition and Revised Standard
+Edition version (`SETTINGS.json` `instructions.editions`; rows marked NEEDED in
+`SOURCES.md`). Setting `editions` to `["de"]` runs on the German alone.
+
 `--no-sleep` skips the dream. `--mock` runs the plumbing with no model and writes to a
 temp folder.
 
