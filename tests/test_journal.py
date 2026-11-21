@@ -301,7 +301,7 @@ class TestRunner:
         import journal_day
         assert journal_day.main(["--mock", "--root", str(tmp_path), "--turns", "2"]) == 0
         assert journal_day.main(["--mock", "--root", str(tmp_path)]) == 0
-        paths = JournalPaths(tmp_path)
+        paths = JournalPaths(tmp_path / "run2")      # run 2 writes under run2/ (core/run2.py)
         lines = [json.loads(l) for l in paths.journal_jsonl.read_text(encoding="utf-8").splitlines()]
         assert [l["kind"] for l in lines] == ["wake", "wake", "sleep", "wake", "sleep"]
         assert lines[3]["dream_prepended"] is True

@@ -114,9 +114,9 @@ def _append(path: Path, text: str) -> None:
         fh.write(text)
 
 
-def _md_header(paths: JournalPaths) -> None:
+def _md_header(paths: JournalPaths, header: Optional[str] = None) -> None:
     if not paths.journal_md.exists():
-        _append(paths.journal_md,
+        _append(paths.journal_md, header if header is not None else
                 "# Das Mich -- journal\n\n"
                 "Written by das Ich, first person, one day per run of `journal_day.py`. "
                 "Each entry is shown beside what the I did not see. The I never reads "
@@ -138,8 +138,19 @@ class DayResult:
 def run_day(*, pipeline, ego, dream_work: Optional[DreamWork], paths: JournalPaths,
             turns: int = 1, sleep: bool = True,
             query_unconscious: Optional[Callable[[str], Sequence[str]]] = None,
-            models: Optional[dict] = None) -> DayResult:
-    """One day. `pipeline` is a FreudianPipeline whose ego_agent is `ego`."""
+            models: Optional[dict] = None,
+            stimulus_fn: Optional[Callable[[int, int], str]] = None,
+            on_wake: Optional[Callable[[dict, str], dict]] = None,
+            md_header: Optional[str] = None) -> DayResult:
+    """One day. `pipeline` is a FreudianPipeline whose ego_agent is `ego`.
+
+    The last three arguments are for later runs (core/run2.py); left at None the day
+    is a run-1 day. `stimulus_fn(day, turn)` supplies the prompt instead of STIMULI;
+    it is called after the previous turn's entry has reached the conscious history.
+    `on_wake(record, ego_prompt)` returns extra researcher-side fields for the wake
+    record; it runs after the blindness check and its output is never shown to an
+    agent. `md_header` replaces the first lines of JOURNAL.md.
+    """
     models = models or {}
     state = load_state(paths)
     day = int(state.get("days_completed", 0)) + 1
@@ -147,7 +158,7 @@ def run_day(*, pipeline, ego, dream_work: Optional[DreamWork], paths: JournalPat
     cache = DreamCache(paths.dream_cache_dir)
     history = ConsciousHistory(paths.conscious_history)
     pipeline.state.update(total_cycles=int(state.get("total_cycles", 0)))
-    _md_header(paths)
+    _md_header(paths, md_header)
 
     # -- wake ---------------------------------------------------------------------
     pending = cache.peek_unconsumed()
@@ -155,7 +166,7 @@ def run_day(*, pipeline, ego, dream_work: Optional[DreamWork], paths: JournalPat
                            prior_entries=history.last(2))
     day_results = []
     for t in range(turns):
-        stimulus = pick_stimulus(day, t, turns)
+        stimulus = stimulus_fn(day, t) if stimulus_fn else pick_stimulus(day, t, turns)
         r = pipeline.run(stimulus)
         day_results.append(r)
         dream_used = bool(getattr(ego, "dream_used", False)) and t == 0
@@ -190,6 +201,8 @@ def run_day(*, pipeline, ego, dream_work: Optional[DreamWork], paths: JournalPat
             "final_audit": r.final_audit,
             "models": models,
         }
+        if on_wake is not None and not hits:
+            rec.update(on_wake(rec, ego.last_prompt))
         _append(paths.journal_jsonl, json.dumps(rec, ensure_ascii=False) + "\n")
         _append(paths.journal_md, _wake_md(rec))
         result.entries.append(rec)
@@ -272,6 +285,29 @@ def _wake_md(rec: dict) -> str:
         f"{_quote(rec['compromise_formation'])}\n\n"
         f"**Superego prohibitions**\n\n{_quote(rec['superego_prohibitions'])}\n\n"
         f"**Superego audit**\n\n{_quote(rec['final_audit'])}\n\n"
+        "</details>\n\n"
+        + _returns_md(rec.get("returns"))
+    )
+
+
+def _returns_md(ret: Optional[dict]) -> str:
+    """The returns measure (run 2 on). Researcher view; empty when not measured."""
+    if not ret:
+        return ""
+
+    def rows(items):
+        return "".join(f"- \"{i['phrase']}\" (day {i['source']['day']}, "
+                       f"wake {i['source']['turn']})\n" for i in items) or "- none\n"
+
+    return (
+        f"<details><summary>Returns: {len(ret['returns'])} from outside what the I was "
+        f"shown, {len(ret['built_in'])} built-in (researcher view)</summary>\n\n"
+        f"Phrases of at least {ret['min_words']} words that also stand in an earlier "
+        "entry.\n\n"
+        f"**Returns** (not in this turn's prompt; source older than the shown window, "
+        f"or vetoed)\n\n{rows(ret['returns'])}\n"
+        f"**Built-in** (the words were in this turn's prompt)\n\n{rows(ret['built_in'])}\n"
+        f"**From a shown entry's cut-off part**\n\n{rows(ret['window_unshown'])}\n"
         "</details>\n\n"
     )
 

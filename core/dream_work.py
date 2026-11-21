@@ -198,6 +198,10 @@ class DreamWork:
         self._infer = infer_fn
         self._embed = embed_fn
         self.condense_k = condense_k
+        # Instance attributes so a later run can supply its own instructions
+        # (core/run2.py) without touching the run-1 texts above.
+        self.displacement_system = _DISPLACEMENT_SYSTEM
+        self.representability_system = _REPRESENTABILITY_SYSTEM
 
     # step 2
     def condense(self, docs: Sequence[str]) -> str:
@@ -245,9 +249,9 @@ class DreamWork:
         # step 1 (ingestion) is the pairing above; step 2:
         rec.condensed = self.condense([latent_wish, *retrieved, day_residue])
         # step 3
-        rec.displaced = self._infer(rec.condensed, _DISPLACEMENT_SYSTEM).strip()
+        rec.displaced = self._infer(rec.condensed, self.displacement_system).strip()
         # step 4
-        picture = self._infer(rec.displaced, _REPRESENTABILITY_SYSTEM).strip()
+        picture = self._infer(rec.displaced, self.representability_system).strip()
         # Blindness: nothing latent reaches the Ego verbatim.
         rec.dream_content, rec.redactions = redact_verbatim(
             picture, [latent_wish, *retrieved, rec.condensed, rec.displaced]
