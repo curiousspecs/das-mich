@@ -441,7 +441,7 @@ class TestEditions:
             prompts.use_editions(["de"])
             assert prompts.instruction("agency", "ego") == ph.text
         finally:
-            prompts.use_editions(prompts.EDITIONS)
+            prompts.use_editions(["de"])
 
     def test_a_missing_version_refuses_unless_allowed(self):
         prompts.use_editions(["de", "se", "rse"])
@@ -452,15 +452,14 @@ class TestEditions:
             assert prompts.instruction("agency", "id").split("\n")[0] == \
                 prompts.AGENCY["id"][0].text
         finally:
-            prompts.use_editions(prompts.EDITIONS)
+            prompts.use_editions(["de"])
 
-    def test_settings_ask_for_all_three(self):
-        assert SETTINGS["instructions"]["editions"] == ["de", "se", "rse"]
+    def test_settings_ask_for_german_only(self):
+        assert SETTINGS["instructions"]["editions"] == ["de"]
 
-    def test_every_phrase_is_listed_as_needed_until_supplied(self):
-        missing = prompts.missing_editions(prompts.EDITIONS)
-        table = prompts.sources_table()
-        assert table.count("| NEEDED |") == len(missing)
+    def test_german_only_needs_no_translation(self):
+        assert prompts.missing_editions(["de"]) == []
+        assert len(prompts.missing_editions(prompts.EDITIONS)) == 52
 
     def test_english_versions_of_agency_phrases_are_checked_for_names(self):
         assert prompts.NAMES_EN.search("the ego represents")

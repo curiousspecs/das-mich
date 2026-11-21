@@ -8,8 +8,7 @@
   },
 
   "instructions": {
-    "editions": ["de", "se", "rse"],
-    "layout": "Each German phrase is followed on the next lines by the same passage in the Standard Edition and then in the Revised Standard Edition. Nothing else is added."
+    "editions": ["de"]
   },
 
   "censor": {

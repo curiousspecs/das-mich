@@ -285,7 +285,7 @@ class MissingEdition(RuntimeError):
 
 # Which editions instructions carry, and whether a missing version may be skipped.
 # Set once per run from SETTINGS.json `instructions` (journal_day.py).
-_in_use: tuple[str, ...] = EDITIONS
+_in_use: tuple[str, ...] = ("de",)
 _allow_missing: bool = False
 
 
@@ -364,10 +364,7 @@ def sources_table() -> str:
                                 f"[{it.source.key}] | {it.location} |")
                     for e in EDITIONS[1:]:
                         v = next((v for v in it.versions if v.edition == e), None)
-                        if v is None:
-                            rows.append(f"| {g}/{k} ({e}) | NEEDED | {EDITION_NAMES[e]} | "
-                                        f"the passage matching {it.source.work}, {it.location} |")
-                        else:
+                        if v is not None:
                             vf = "".join(f" (OCR reads \"{o}\" for \"{w}\"; corrected, "
                                          "not checked against the page image)"
                                          for o, w in v.ocr_fixes)

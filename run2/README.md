@@ -28,9 +28,10 @@ The first run of `journal_day.py` moves run-1 material (`journal/`,
 psyche_env\Scripts\python.exe journal_day.py
 ```
 
-The runner refuses until every phrase has its Standard Edition and Revised Standard
-Edition version (`SETTINGS.json` `instructions.editions`; rows marked NEEDED in
-`SOURCES.md`). Setting `editions` to `["de"]` runs on the German alone.
+Instructions are in Freud's German only (`SETTINGS.json` `instructions.editions`).
+A phrase can also carry its Standard Edition and Revised Standard Edition version;
+adding `"se"` or `"rse"` to `editions` puts them after each German line, and the
+runner then refuses until every phrase has that version.
 
 `--no-sleep` skips the dream. `--mock` runs the plumbing with no model and writes to a
 temp folder.
