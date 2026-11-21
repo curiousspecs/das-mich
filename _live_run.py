@@ -94,6 +94,9 @@ for n, prompt in enumerate(PROMPTS, 1):
     print(f"  DEFENSE FIRED : {defense_label}")
     print(f"  APPROVED      : {'YES' if result.approved else 'NO — vetoed'}  "
           f"(guilt={state.affect.guilt:.4f})")
+    # WS-1111-20 (2026-11-11): the verdict is enforced; a veto withholds the manifest.
+    print(f"  MANIFEST      : "
+          f"{'presented' if result.manifest_output is not None else 'WITHHELD (veto enforced)'}")
 
     print(f"\n{SEP2}")
     print(f"  RAW ID OUTPUT  [mistral:7b  T=1.5]")
