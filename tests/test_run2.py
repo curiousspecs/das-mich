@@ -469,3 +469,15 @@ class TestEditions:
             for it in items:
                 for v in it.versions:
                     assert not prompts.NAMES_EN.search(v.text), (key, v.text)
+
+
+def test_a_live_start_that_stops_on_a_check_leaves_run1_in_place(tmp_path, monkeypatch):
+    before = _run1_tree(tmp_path)
+    monkeypatch.setenv("BACKEND", "ollama")
+    monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:9")      # nothing listens here
+    with pytest.raises(SystemExit) as exc:
+        journal_day.main(["--root", str(tmp_path)])
+    assert "REFUSED" in str(exc.value)
+    for rel, data in before.items():
+        assert (tmp_path / rel).read_bytes() == data
+    assert not (tmp_path / "run1").exists()

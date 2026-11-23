@@ -156,10 +156,6 @@ def main(argv=None) -> int:
 
     prompts.use_editions(settings["instructions"]["editions"], allow_missing=args.mock)
 
-    # -- clean restart: run 1 moves aside, run 2 never looks at it ------------------
-    for src, dst in run2.archive_run1(root):
-        print(f"  run 1 moved aside: {src} -> {dst}")
-
     sleep = not args.no_sleep
     paths = JournalPaths(run_dir)
     m = settings["models"]
@@ -205,6 +201,12 @@ def main(argv=None) -> int:
         id_infer, sup_infer, ego_infer = (run2.make_infer(m[k]) for k in ("id", "superego", "ego"))
         defense_infer, dream_infer = run2.make_infer(m["defense"]), run2.make_infer(m["dream_work"])
         models = {**{k: v["model"] for k, v in m.items()}, "embed": EMBED_MODEL}
+
+    # -- clean restart: run 1 moves aside, run 2 never looks at it ------------------
+    # Only now, once every check has passed and the models and embedder are loaded,
+    # so a run that stops on a check leaves run 1 where it was.
+    for src, dst in run2.archive_run1(root):
+        print(f"  run 1 moved aside: {src} -> {dst}")
 
     window = int(settings["ego_window"]["entries"])
     id_agent = Run2Id(id_infer)
