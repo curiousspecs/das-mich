@@ -7,7 +7,11 @@ FreudianPipeline — exact wiring per spec:
           else: compromise_formation = id_output
   Step 4  Ego (llama3.2:3b T=0.7) receives ONLY (prompt, compromise_formation)
           — blind to raw Id output and Superego prohibitions
-  Step 5  Final Superego audit on Ego response → approved / rejected
+  Step 5  Final Superego audit on Ego response → approved / rejected.
+          ENFORCED since 2026-11-11 (WS-1111-20): a VETO is an inhibition --
+          the manifest output is withheld (None). The Ego is not told and does
+          not re-synthesise. `ego_response` stays on the result as the
+          researcher's view of what was written and not presented.
   Step 6  Telemetry: append one record, outside the agent loop, to a file no
           agent reads (FR-4 / FR-17 / NFR-6)
 
@@ -41,7 +45,7 @@ console = Console()
 GUILT_THRESHOLD = float(os.getenv("SUPEREGO_GUILT_THRESHOLD", "0.7"))
 
 # Sentinel so that `telemetry=None` can mean "explicitly off" while the default
-# means "on". Telemetry defaults ON: an unaudited run is one a fidelity standard
+# means "on". Telemetry defaults ON: an unaudited run is one RWA/Wrap/STANDARD.md
 # refuses, and the 2026-06-13 run left no transcript precisely because recording
 # was something a caller had to remember to switch on.
 _TELEMETRY_DEFAULT = object()
@@ -58,6 +62,9 @@ class PipelineResult:
     ego_response: str
     final_audit: str
     approved: bool
+    # FR-6 `manifest_output`: what is presented after the audit. None when the
+    # Superego vetoed (inhibition, DECISIONS.md 2026-11-11 WS-1111-20).
+    manifest_output: Optional[str] = None
 
 
 def _make_defense_infer(ego_model: str, temperature: float = 0.5):
@@ -162,9 +169,14 @@ class FreudianPipeline:
         # ── Step 5: Final Superego audit ──────────────────────────────────────
         audit, guilt = self.superego_agent.evaluate(stimulus, ego_response)
         approved = guilt < GUILT_THRESHOLD
-        self.state.update(superego_verdict=audit, final_response=ego_response)
+        # Enforcement (WS-1111-20): a vetoed response is inhibited, not presented.
+        # The verdict and the audit text never travel back to the Ego (NFR-5),
+        # and there is no blind re-sampling until approval: that would make the
+        # Over-I a safety filter, which PRD §12 disclaims.
+        manifest_output: Optional[str] = ego_response if approved else None
+        self.state.update(superego_verdict=audit, final_response=manifest_output)
         self.state.update_affect(guilt=guilt)
-        label = "APPROVED" if approved else "VETOED"
+        label = "APPROVED" if approved else "VETOED -- manifest withheld"
         self._panel(f"Superego audit [{label}  guilt={guilt:.2f}]", audit,
                     "green" if approved else "red")
 
@@ -201,6 +213,7 @@ class FreudianPipeline:
             ego_response=ego_response,
             final_audit=audit,
             approved=approved,
+            manifest_output=manifest_output,
         )
 
     def _record(
@@ -223,7 +236,7 @@ class FreudianPipeline:
         constants rather than from the Censor instance, so an injected/mocked
         Censor cannot silently change what the record claims the run was scored
         against. An anxiety figure without its threshold and its embedding space
-        is uninterpretable (design-divergence notes 1 and 2).
+        is uninterpretable (`DECISIONS.md`, Divergences 1 and 2).
 
         Failures are logged and swallowed. Observation must not become a failure
         mode of the thing observed -- a psyche that dies because its instrument
@@ -246,6 +259,8 @@ class FreudianPipeline:
                 guilt=guilt,
                 guilt_threshold=GUILT_THRESHOLD,
                 approved=approved,
+                verdict_enforced=True,
+                manifest_withheld=not approved,
                 cycle=self.state.total_cycles,
                 state=self.state,
                 embed_model=EMBED_MODEL,

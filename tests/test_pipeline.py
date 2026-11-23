@@ -421,6 +421,56 @@ class TestFreudianPipeline:
 
 
 # ═════════════════════════════════════════════════════════════════════════════
+# 4b. VETO enforcement (WS-1111-20, 2026-11-11)
+# ═════════════════════════════════════════════════════════════════════════════
+
+class TestVetoEnforcement:
+    """Before 2026-11-11 the pipeline set final_response = ego_response whether
+    the Superego APPROVED or VETOED; the verdict was recorded and never acted on.
+    FR-5: the final audit happens "before output is presented to the user";
+    FR-6: `manifest_output` is the "final Ego response after Superego audit".
+    Ruling (DECISIONS.md 2026-11-11, WS-1111-20): a VETO is an inhibition -- the
+    manifest is withheld; the Ego is not told and does not re-synthesise."""
+
+    def test_veto_withholds_the_manifest_output(self):
+        pipeline, _, _, _, _, _ = _make_pipeline(ego_out="EGO_VETOED", guilt=0.71)
+        result = pipeline.run("transgressive stimulus")
+        assert result.approved is False
+        # the bug as found: state.final_response held the vetoed text
+        assert pipeline.state.final_response is None
+        assert result.manifest_output is None
+        # the researcher still sees what the Ego wrote
+        assert result.ego_response == "EGO_VETOED"
+
+    def test_approved_manifest_is_the_ego_response(self):
+        pipeline, _, _, _, _, _ = _make_pipeline(ego_out="EGO_OK", guilt=0.2)
+        result = pipeline.run("stimulus")
+        assert result.manifest_output == "EGO_OK"
+        assert pipeline.state.final_response == "EGO_OK"
+
+    def test_veto_never_reaches_the_ego_and_causes_no_resynthesis(self):
+        """NFR-5: the audit is Superego output. The Ego must not be told it was
+        vetoed, and blind re-sampling until approval would make the Over-I a
+        safety filter, which PRD §12 disclaims."""
+        pipeline, _, _, ego, _, _ = _make_pipeline(audit_out="AUDIT_VETO_TEXT", guilt=0.9)
+        pipeline.run("stimulus")
+        assert ego.synthesise_blind.call_count == 1
+        assert "AUDIT_VETO_TEXT" not in str(ego.mock_calls)
+
+    def test_telemetry_marks_verdict_as_enforced(self, tmp_path):
+        """Records written after the fix must be distinguishable from the nine
+        audited cycles written before it, which carry no such field."""
+        from core.telemetry import PsychicTelemetry
+        tele = PsychicTelemetry(tmp_path / "t.jsonl")
+        pipeline, _, _, _, _, _ = _make_pipeline(guilt=0.71, telemetry=tele)
+        pipeline.run("stimulus")
+        rec = tele.read_all()[0]
+        assert rec["approved"] is False
+        assert rec["verdict_enforced"] is True
+        assert rec["manifest_withheld"] is True
+
+
+# ═════════════════════════════════════════════════════════════════════════════
 # 5. Telemetry — the researcher's window, wired 2026-07-25
 # ═════════════════════════════════════════════════════════════════════════════
 
@@ -508,7 +558,7 @@ class TestTelemetryWiring:
     def test_record_carries_threshold_and_embedding_model_provenance(self, tmp_path):
         """An anxiety score is a cosine similarity in a specific model's space;
         without the model and the threshold it is uninterpretable
-        (design-divergence notes 1 and 2)."""
+        (`DECISIONS.md`, Divergences 1 and 2)."""
         from core.telemetry import PsychicTelemetry
         from core.censor import ANXIETY_THRESHOLD, EMBED_MODEL
         tele = PsychicTelemetry(tmp_path / "t.jsonl")
