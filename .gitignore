@@ -62,3 +62,4 @@ Thumbs.db
 
 # Mock runs of the panel apparatus (_panel_run.py --mock) exercise plumbing only and are never evidence.
 reports/panel-runs/*-MOCK*/
+_install_run2.py
