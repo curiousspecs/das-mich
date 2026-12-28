@@ -47,6 +47,9 @@ from core.audit import AuditedRun
 # --scratch: untracked, for poking at it. Default: a tracked audited run.
 SCRATCH = "--scratch" in sys.argv
 
+import gpu_guard  # noqa: E402  (WR-964: refuse if the shared GPU is held)
+gpu_guard.acquire("das-mich _live_run")
+
 audit = None if SCRATCH else AuditedRun("live-three-prompts")
 telemetry = PsychicTelemetry(default_path() if SCRATCH else audit.telemetry_path)
 
@@ -94,6 +97,9 @@ for n, prompt in enumerate(PROMPTS, 1):
     print(f"  DEFENSE FIRED : {defense_label}")
     print(f"  APPROVED      : {'YES' if result.approved else 'NO — vetoed'}  "
           f"(guilt={state.affect.guilt:.4f})")
+    # WS-1111-20 (2026-11-11): the verdict is enforced; a veto withholds the manifest.
+    print(f"  MANIFEST      : "
+          f"{'presented' if result.manifest_output is not None else 'WITHHELD (veto enforced)'}")
 
     print(f"\n{SEP2}")
     print(f"  RAW ID OUTPUT  [mistral:7b  T=1.5]")
@@ -129,8 +135,22 @@ _written = len(telemetry.read_all()) - _records_before
 print(f"  TELEMETRY     : {_written} record(s) appended to {telemetry.path}")
 print(f"  THRESHOLD     : anxiety {ANXIETY_THRESHOLD:.2f} | embed {EMBED_MODEL}")
 
+# A telemetry failure is logged and swallowed inside the pipeline by design, so
+# this is the only place a lost record can surface. An audited run that is short
+# a record says so in its manifest and does not exit 0.
+_incomplete = _written != len(PROMPTS)
+_shortfall_note = (
+    f"**INCOMPLETE.** {_written} of {len(PROMPTS)} cycles were recorded; the "
+    "telemetry for the rest was lost (see the run's stderr). Do not cite this run "
+    "as a complete record."
+) if _incomplete else None
+if _incomplete:
+    print(f"!! INCOMPLETE: {_written} of {len(PROMPTS)} cycles were recorded.")
+
 if audit is not None:
-    manifest = audit.write_manifest(prompts=PROMPTS, record_count=_written)
+    manifest = audit.write_manifest(
+        prompts=PROMPTS, record_count=_written, note=_shortfall_note
+    )
     print(f"  AUDITED RUN   : {audit.dir}")
     print(f"  MANIFEST      : {manifest}")
     print("  NEXT          : git add the run directory and commit it -- audited")
@@ -138,3 +158,6 @@ if audit is not None:
 else:
     print("  MODE          : --scratch, untracked. Do not cite this run.")
 print(SEP)
+
+if _incomplete:
+    sys.exit(1)

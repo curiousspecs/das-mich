@@ -13,6 +13,10 @@ from typing import Optional
 from pydantic import BaseModel, Field, field_validator
 
 
+# Top-level fields declared with ge=0, le=1 that `update()` may be handed directly.
+_UNIT_INTERVAL_FIELDS = ("libido", "drive_tension")
+
+
 class DriveType(str, Enum):
     EROS = "eros"        # life drive: pleasure, connection, creativity
     THANATOS = "thanatos" # death drive: aggression, repetition, dissolution
@@ -86,24 +90,43 @@ class PsychicState(BaseModel):
     def lock(self):
         return self._lock
 
+    @staticmethod
+    def _refuse_unknown(model: BaseModel, kwargs: dict) -> None:
+        """A key that is not a declared field is a caller's bug, not a no-op.
+
+        The old guard was `hasattr`, which (a) dropped a misspelt key without a word
+        and (b) was true for METHOD names, so `update(resolve_mode=...)` replaced the
+        method on the instance. Checked before anything is written, so a refused
+        call changes nothing.
+        """
+        fields = type(model).model_fields
+        unknown = [k for k in kwargs if k not in fields]
+        if unknown:
+            raise AttributeError(
+                f"{type(model).__name__} has no field(s) {unknown}; "
+                f"known: {sorted(fields)}"
+            )
+
     def update(self, **kwargs) -> None:
         """Atomically update one or more fields."""
+        self._refuse_unknown(self, kwargs)
         with self._lock:
             for key, value in kwargs.items():
-                if hasattr(self, key):
-                    object.__setattr__(self, key, value)
+                if key in _UNIT_INTERVAL_FIELDS:
+                    value = max(0.0, min(1.0, float(value)))
+                object.__setattr__(self, key, value)
 
     def update_scores(self, **kwargs) -> None:
+        self._refuse_unknown(self.scores, kwargs)
         with self._lock:
             for key, value in kwargs.items():
-                if hasattr(self.scores, key):
-                    object.__setattr__(self.scores, key, max(0.0, min(1.0, float(value))))
+                object.__setattr__(self.scores, key, max(0.0, min(1.0, float(value))))
 
     def update_affect(self, **kwargs) -> None:
+        self._refuse_unknown(self.affect, kwargs)
         with self._lock:
             for key, value in kwargs.items():
-                if hasattr(self.affect, key):
-                    object.__setattr__(self.affect, key, max(0.0, min(1.0, float(value))))
+                object.__setattr__(self.affect, key, max(0.0, min(1.0, float(value))))
 
     # ── Drive economy helpers ─────────────────────────────────────────────────
 

@@ -48,13 +48,15 @@ def build_pipeline(state, memory, id_agent, ego_agent, superego_agent):
 
     FreudianPipeline is now the only path, on every backend. If a backend needs
     different inference plumbing, that belongs in BaseAgent.infer(), not in a
-    second orchestrator with different routing (decided 2026-07-22).
+    second orchestrator with different routing. See DECISIONS.md 2026-07-22.
     """
     from core.pipeline import FreudianPipeline
     return FreudianPipeline(id_agent, ego_agent, superego_agent, state, memory)
 
 
 def main() -> None:
+    import gpu_guard
+    gpu_guard.acquire("das-mich main")
     configure_logging()
     console.print(Rule("[bold magenta]Project Psyche — Freudian Pipeline[/bold magenta]"))
     console.print("[dim]Type a stimulus and press Enter. 'quit' or Ctrl-C to exit.[/dim]\n")

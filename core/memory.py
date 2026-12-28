@@ -43,7 +43,8 @@ class Memory:
     """
     Layered memory store: preconscious (accessible) and unconscious (repressed).
 
-    Thread-safe; oldest low-charge traces are dropped when capacity is exceeded.
+    Thread-safe. When capacity is exceeded the OLDEST trace is dropped, whatever
+    its charge (`deque(maxlen=MEMORY_CAPACITY)`); eviction does not look at charge.
     """
 
     def __init__(self) -> None:
@@ -69,6 +70,10 @@ class Memory:
         """
         Simple keyword-overlap recall from preconscious (and optionally unconscious).
         Replace with vector similarity when embeddings are available.
+
+        Only traces that share at least one token with the query (and still carry
+        charge) are returned: a query that matches nothing recalls nothing. The
+        previous version returned the top_k traces even at a score of zero.
         """
         with self._lock:
             pool = list(self._traces)
@@ -81,7 +86,9 @@ class Memory:
         for trace in pool:
             overlap = len(query_tokens & set(trace.content.lower().split()))
             relevance = overlap / max(len(query_tokens), 1)
-            scored.append((relevance * trace.charge, trace))
+            score = relevance * trace.charge
+            if score > 0:
+                scored.append((score, trace))
 
         scored.sort(key=lambda x: x[0], reverse=True)
         return [t for _, t in scored[:top_k]]
@@ -94,9 +101,6 @@ class Memory:
         visited: set[str] = set()
         frontier = [seed]
         results: list[MemoryTrace] = []
-
-        with self._lock:
-            traces_by_content = {t.content: t for t in self._traces}
 
         for _ in range(depth):
             next_frontier = []

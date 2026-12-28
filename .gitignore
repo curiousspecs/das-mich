@@ -1,13 +1,8 @@
-# Virtual environments
+# Virtual environment
 psyche_env/
-.venv/
-venv/
-env/
 
 # Secrets
 .env
-.env.*
-!.env.example
 
 # Downloaded model weights (can be large)
 models/*/
@@ -16,7 +11,8 @@ models/*/
 # Logs -- scratch runs. Deliberately untracked: what makes a run evidence is that
 # it declared itself so BEFORE running (see reports/audited-runs/README.md), not
 # that it turned out well. Promotion after the fact is selection, not evidence.
-logs/*
+logs/*.log
+logs/*.jsonl
 !logs/.gitkeep
 
 # Python
@@ -33,8 +29,6 @@ build/
 
 # Testing & coverage
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
 .coverage
 htmlcov/
 reports/*.xml
@@ -62,3 +56,8 @@ Thumbs.db
 
 # Mock runs of the panel apparatus (_panel_run.py --mock) exercise plumbing only and are never evidence.
 reports/panel-runs/*-MOCK*/
+_install_run2*.py
+
+# Open-prompt branch Id archive
+branch_open_prompt/data/chroma/
+_ARCHIVE/branch_open_prompt-chained-2026-11-28/data/chroma/

@@ -1,6 +1,9 @@
 """
 Starter test suite for Project Psyche.
-Run with: psyche_env\Scripts\pytest tests\
+Run with: psyche_env/Scripts/python.exe -m pytest tests
+
+(Not `Scripts/pytest.exe`: a venv launcher carries the absolute path the venv was
+created at, and this folder has been renamed twice. `python -m` does not.)
 """
 
 import pytest

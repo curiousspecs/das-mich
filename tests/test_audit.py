@@ -17,6 +17,25 @@ import pytest
 from core.audit import AuditedRun
 
 
+# Children are created without a console window, so an unattended run cannot flash one.
+_NO_WINDOW = {"creationflags": 0x08000000} if os.name == "nt" else {}
+
+
+def _require_git_work_tree() -> None:
+    """Skip, rather than fail, where the question cannot be asked: a copy of the code
+    outside the repository, or a machine without git. Inside the repository these
+    tests run exactly as before."""
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--is-inside-work-tree"],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL, **_NO_WINDOW,
+        )
+    except OSError:
+        pytest.skip("git is not available: tracking cannot be checked here")
+    if out.returncode != 0 or out.stdout.strip() != "true":
+        pytest.skip("not inside a git work tree: tracking cannot be checked here")
+
+
 def _run(tmp_path, slug="unit", **kw):
     return AuditedRun(slug, base=tmp_path / "audited-runs", **kw)
 
@@ -80,7 +99,7 @@ class TestManifest:
 
     def test_manifest_records_the_embedding_model_and_thresholds(self, tmp_path):
         """A score without its embedding space is uninterpretable
-        (design-divergence note 2), so provenance is not optional."""
+        (`DECISIONS.md`, Divergence 2), so provenance is not optional."""
         from core.censor import ANXIETY_THRESHOLD, EMBED_MODEL
         from core.pipeline import GUILT_THRESHOLD
         run = _run(tmp_path)
@@ -144,7 +163,7 @@ class TestReproducibilityProvenance:
         assert json.loads((run.dir / "manifest.json").read_text())["tree_clean"] is None
 
     def test_verdict_is_scoped_to_the_project_not_the_repository(self, tmp_path, monkeypatch):
-        """Matt's ruling, 2026-09-04. This project was developed in a large monorepo
+        """Matt's ruling, 2026-09-04. This project lives in a thirty-organ monorepo
         that is never clean; a verdict over the whole tree read DIRTY on every run
         for reasons that could not touch the code that ran. The verdict comes from
         this project's paths; the whole tree is recorded beside it, unjudged."""
@@ -189,7 +208,7 @@ class TestReproducibilityProvenance:
         assert ("rev-parse", "--show-prefix") in calls
 
     def test_stage_field_present_with_the_single_legal_value(self, tmp_path):
-        """D3's one cheap act (2026-08-18; disposed the same day): a schema
+        """D3's one cheap act (Lab, 2026-08-18; disposed the same day): a schema
         that can express a life, in place before any run needs retrofitting."""
         from core.audit import STAGE, STAGE_LEGAL_VALUES
         assert STAGE in STAGE_LEGAL_VALUES and len(STAGE_LEGAL_VALUES) == 1
@@ -215,18 +234,20 @@ class TestTrackedByGit:
         """The whole point. `reports/*.xml` and `logs/*.jsonl` are ignored; if this
         path were ignored too, the convention would produce files that silently
         never get committed -- indistinguishable from working."""
+        _require_git_work_tree()
         probe = "reports/audited-runs/PROBE/telemetry.jsonl"
         out = subprocess.run(
             ["git", "check-ignore", probe],
-            capture_output=True, text=True,
+            capture_output=True, text=True, stdin=subprocess.DEVNULL, **_NO_WINDOW,
         )
         # exit 1 == not ignored
         assert out.returncode == 1, f"path is gitignored: {out.stdout!r}"
 
     def test_readme_is_tracked(self):
+        _require_git_work_tree()
         out = subprocess.run(
             ["git", "ls-files", "reports/audited-runs/README.md"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, stdin=subprocess.DEVNULL, **_NO_WINDOW,
         )
         assert "README.md" in out.stdout, (
             "the convention's own README is not tracked -- commit it"
