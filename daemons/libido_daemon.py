@@ -40,11 +40,17 @@ class LibidoDaemon:
     def stop(self) -> None:
         logger.info("[LibidoDaemon] Stopping")
         self._stop_event.set()
-        self._thread.join(timeout=5)
+        if self._thread.is_alive():      # join() raises on a thread that never started
+            self._thread.join(timeout=5)
 
     def _run(self) -> None:
         while not self._stop_event.wait(LIBIDO_DAEMON_INTERVAL):
-            self._tick()
+            try:
+                self._tick()
+            except Exception as exc:
+                # One bad tick must not end the daemon for the rest of the session
+                # with nothing to show for it. Log it and keep ticking.
+                logger.error(f"[LibidoDaemon] tick failed, daemon continues: {exc!r}")
 
     def _tick(self) -> None:
         # Accumulate tension if the system is not in active deliberation

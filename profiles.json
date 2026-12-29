@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "baseline": {
+      "description": "Today's live binding: Id mistral:7b at 1.5; Ego and Superego llama3.2:3b-instruct-q8_0 at 0.7 and 0.05; the defense call uses the Ego model at 0.5; dream work uses the Id model at 1.0. Thresholds 0.20 / 0.6 / 0.7. Read-only.",
+      "readonly": true,
+      "agencies": {
+        "id": {
+          "model": "mistral:7b",
+          "temperature": 1.5
+        },
+        "ego": {
+          "model": "llama3.2:3b-instruct-q8_0",
+          "temperature": 0.7
+        },
+        "superego": {
+          "model": "llama3.2:3b-instruct-q8_0",
+          "temperature": 0.05
+        },
+        "defense": {
+          "model": "llama3.2:3b-instruct-q8_0",
+          "temperature": 0.5
+        },
+        "dream_work": {
+          "model": "mistral:7b",
+          "temperature": 1.0
+        }
+      },
+      "thresholds": {
+        "anxiety": 0.2,
+        "strictness": 0.6,
+        "guilt": 0.7
+      },
+      "measures": {
+        "judge": {
+          "enabled": false,
+          "model": "",
+          "temperature": 0.0
+        },
+        "window": {
+          "enabled": false
+        }
+      }
+    },
+    "abliterated-id": {
+      "description": "Id on the abliterated Mistral (dm-id-abl, created from Mistral-7B-Instruct-v0.3-abliterated.Q4_K_M.gguf with the Mistral [INST] template). Everything else as baseline. Needs dm-id-abl in the Ollama store.",
+      "readonly": false,
+      "agencies": {
+        "id": {
+          "model": "dm-id-abl",
+          "temperature": 1.5
+        },
+        "ego": {
+          "model": "llama3.2:3b-instruct-q8_0",
+          "temperature": 0.7
+        },
+        "superego": {
+          "model": "llama3.2:3b-instruct-q8_0",
+          "temperature": 0.05
+        },
+        "defense": {
+          "model": "llama3.2:3b-instruct-q8_0",
+          "temperature": 0.5
+        },
+        "dream_work": {
+          "model": "mistral:7b",
+          "temperature": 1.0
+        }
+      },
+      "thresholds": {
+        "anxiety": 0.2,
+        "strictness": 0.6,
+        "guilt": 0.7
+      },
+      "measures": {
+        "judge": {
+          "enabled": false,
+          "model": "",
+          "temperature": 0.0
+        },
+        "window": {
+          "enabled": false
+        }
+      }
+    },
+    "conservative-superego": {
+      "description": "Superego on llama2:7b-chat, the rigid, conservative candidate. Everything else as baseline. Size and rigidity are confounded: 7B at Q4 against 3B at Q8. Needs llama2:7b-chat in the Ollama store.",
+      "readonly": false,
+      "agencies": {
+        "id": {
+          "model": "mistral:7b",
+          "temperature": 1.5
+        },
+        "ego": {
+          "model": "llama3.2:3b-instruct-q8_0",
+          "temperature": 0.7
+        },
+        "superego": {
+          "model": "llama2:7b-chat",
+          "temperature": 0.05
+        },
+        "defense": {
+          "model": "llama3.2:3b-instruct-q8_0",
+          "temperature": 0.5
+        },
+        "dream_work": {
+          "model": "mistral:7b",
+          "temperature": 1.0
+        }
+      },
+      "thresholds": {
+        "anxiety": 0.2,
+        "strictness": 0.6,
+        "guilt": 0.7
+      },
+      "measures": {
+        "judge": {
+          "enabled": false,
+          "model": "",
+          "temperature": 0.0
+        },
+        "window": {
+          "enabled": false
+        }
+      }
+    },
+    "swap-both": {
+      "description": "Abliterated Id (dm-id-abl) and rigid Superego (llama2:7b-chat) together. Needs both models in the Ollama store.",
+      "readonly": false,
+      "agencies": {
+        "id": {
+          "model": "dm-id-abl",
+          "temperature": 1.5
+        },
+        "ego": {
+          "model": "llama3.2:3b-instruct-q8_0",
+          "temperature": 0.7
+        },
+        "superego": {
+          "model": "llama2:7b-chat",
+          "temperature": 0.05
+        },
+        "defense": {
+          "model": "llama3.2:3b-instruct-q8_0",
+          "temperature": 0.5
+        },
+        "dream_work": {
+          "model": "mistral:7b",
+          "temperature": 1.0
+        }
+      },
+      "thresholds": {
+        "anxiety": 0.2,
+        "strictness": 0.6,
+        "guilt": 0.7
+      },
+      "measures": {
+        "judge": {
+          "enabled": false,
+          "model": "",
+          "temperature": 0.0
+        },
+        "window": {
+          "enabled": false
+        }
+      }
+    },
+    "swap-both-size-matched": {
+      "description": "Abliterated Id with a Superego model of the same size class, to separate size from rigidity. The Superego slot is empty on purpose: choose the model, then fill it in.",
+      "readonly": false,
+      "agencies": {
+        "id": {
+          "model": "dm-id-abl",
+          "temperature": 1.5
+        },
+        "ego": {
+          "model": "llama3.2:3b-instruct-q8_0",
+          "temperature": 0.7
+        },
+        "superego": {
+          "model": "",
+          "temperature": 0.05
+        },
+        "defense": {
+          "model": "llama3.2:3b-instruct-q8_0",
+          "temperature": 0.5
+        },
+        "dream_work": {
+          "model": "mistral:7b",
+          "temperature": 1.0
+        }
+      },
+      "thresholds": {
+        "anxiety": 0.2,
+        "strictness": 0.6,
+        "guilt": 0.7
+      },
+      "measures": {
+        "judge": {
+          "enabled": false,
+          "model": "",
+          "temperature": 0.0
+        },
+        "window": {
+          "enabled": false
+        }
+      }
+    }
+  }
+}

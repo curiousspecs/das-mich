@@ -5,13 +5,34 @@ Per-agent model and temperature are injected at construction time.
 
 from __future__ import annotations
 
+import json
 import os
+import time
 from abc import ABC, abstractmethod
 from loguru import logger
 
 
 def _backend() -> str:
     return os.getenv("BACKEND", "ollama").lower()
+
+
+# Options a profile may add beside `temperature` (Ollama's `options` keys).
+_EXTRA_OPTION_KEYS = ("top_p", "top_k", "seed", "num_ctx", "num_predict")
+
+# Set by core/trace.py while a per-turn trace is being collected. Called once per model
+# call with a dict; never read back by any agent.
+TRACE_SINK = None
+
+
+def _agent_override(name: str | None) -> dict:
+    """The profile's override for this agent, or {} when no profile is in effect."""
+    raw = os.getenv("PSYCHE_AGENT_OVERRIDES")
+    if not raw or not name:
+        return {}
+    try:
+        return dict(json.loads(raw).get(name, {}))
+    except (ValueError, AttributeError, TypeError):
+        raise ValueError("PSYCHE_AGENT_OVERRIDES is set but is not a JSON object of objects")
 
 
 class InferenceBackend:
@@ -21,9 +42,21 @@ class InferenceBackend:
     _anthropic_client = None
     _ollama_clients: dict[str, object] = {}
 
-    def __init__(self, model: str | None = None, temperature: float = 0.7) -> None:
+    def __init__(self, model: str | None = None, temperature: float = 0.7,
+                 name: str | None = None) -> None:
         self.model = model
         self.temperature = temperature
+        self.name = name
+        # A model profile (core/profiles.py) may override model, host and sampling for
+        # this agent through PSYCHE_AGENT_OVERRIDES. Unset, all three stay exactly as
+        # the caller passed them and the request carries only `temperature`.
+        override = _agent_override(name)
+        self._host = override.get("host")
+        self._extra_options = {k: override[k] for k in _EXTRA_OPTION_KEYS if k in override}
+        if override.get("model"):
+            self.model = override["model"]
+        if "temperature" in override:
+            self.temperature = float(override["temperature"])
         backend = _backend()
 
         if backend == "openvino":
@@ -53,7 +86,7 @@ class InferenceBackend:
             logger.info("Anthropic client initialised")
 
     def _ensure_ollama(self) -> None:
-        host = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+        host = self._host or os.getenv("OLLAMA_HOST", "http://localhost:11434")
         if host not in InferenceBackend._ollama_clients:
             import ollama
             InferenceBackend._ollama_clients[host] = ollama.Client(host=host)
@@ -62,6 +95,22 @@ class InferenceBackend:
     # ── Inference ─────────────────────────────────────────────────────────────
 
     def generate(self, prompt: str, system: str = "") -> str:
+        sink = TRACE_SINK
+        if sink is None:
+            return self._generate(prompt, system)
+        t0 = time.perf_counter()
+        text = self._generate(prompt, system)
+        try:
+            sink({"agent": self.name, "model": self.model, "backend": _backend(),
+                  "host": self._host or os.getenv("OLLAMA_HOST", "http://localhost:11434"),
+                  "options": {"temperature": self.temperature, **self._extra_options},
+                  "system": system, "prompt": prompt, "response": text,
+                  "latency_ms": round((time.perf_counter() - t0) * 1000, 1)})
+        except Exception:  # tracing must never break a call
+            pass
+        return text
+
+    def _generate(self, prompt: str, system: str = "") -> str:
         backend = _backend()
 
         if backend == "openvino":
@@ -81,7 +130,7 @@ class InferenceBackend:
             return resp.content[0].text.strip()
 
         if backend == "ollama":
-            host = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+            host = self._host or os.getenv("OLLAMA_HOST", "http://localhost:11434")
             client = InferenceBackend._ollama_clients[host]
             messages = []
             if system:
@@ -90,7 +139,7 @@ class InferenceBackend:
             resp = client.chat(
                 model=self.model,
                 messages=messages,
-                options={"temperature": self.temperature},
+                options={"temperature": self.temperature, **self._extra_options},
             )
             return resp.message.content.strip()
 
@@ -104,7 +153,10 @@ class BaseAgent(ABC):
         self.name = name
         self.model = model
         self.temperature = temperature
-        self._backend = InferenceBackend(model=model, temperature=temperature)
+        self._backend = InferenceBackend(model=model, temperature=temperature, name=name)
+        # A profile override, when one is in effect, has already been applied there.
+        self.model = self._backend.model
+        self.temperature = self._backend.temperature
         logger.debug(f"[{name}] backend={_backend()!r} model={model!r} temp={temperature}")
 
     def infer(self, prompt: str, system: str = "") -> str:
