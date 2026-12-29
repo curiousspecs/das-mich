@@ -18,7 +18,7 @@ The only sanctioned orchestrator is core/pipeline.FreudianPipeline, whose Ego pa
 is synthesise_blind(stimulus, compromise_formation) and never sees an id_impulse.
 
 If a non-ollama backend is needed, port FreudianPipeline to it. Do not restore
-this file (decided 2026-07-22).
+this file. See DECISIONS.md 2026-07-22.
 """
 
 raise ImportError(

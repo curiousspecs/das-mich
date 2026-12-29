@@ -66,9 +66,9 @@ class EgoAgent(BaseAgent):
     #
     # This is the project's DEFINING constraint. If the Ego can see the Id, the
     # system is a chatbot with Freudian labels (PRD section 2.2: Conscious "Only
-    # sees compromise formations, never raw Id output"; FR-5; project rules).
+    # sees compromise formations, never raw Id output"; FR-5; stance file).
     #
     # `synthesise_blind()` above is the only synthesis path. It takes a
     # compromise_formation and never an id_impulse. Do not add a method that takes
     # raw Id output -- that is not a refactor, it is a change to what the project
-    # claims (decided 2026-07-22).
+    # claims. See DECISIONS.md 2026-07-22.

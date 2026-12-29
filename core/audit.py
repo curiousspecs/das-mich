@@ -29,13 +29,13 @@ the state of the test suite at the moment of the run — snapshotted here becaus
 
 ## Which tree "clean" is about (Matt's ruling, 2026-09-04)
 
-This project was developed inside a larger monorepo that is never clean. A verdict
-computed over the whole repository fires on other projects' files, which cannot
+This project lives inside a thirty-organ monorepo that is never clean. A verdict
+computed over the whole repository fires on other organs' files, which cannot
 alter what `FreudianPipeline` executed — so every run read DIRTY and DIRTY stopped
 distinguishing anything. **The reproducibility verdict is therefore computed over
 THIS PROJECT's paths only** (the git prefix this module runs under), and the
 whole-repository state is still captured verbatim in the manifest, under its own
-heading, carrying no verdict. The 2026-09-04 decision has the argument and the
+heading, carrying no verdict. `DECISIONS.md` 2026-09-04 has the argument and the
 one condition that would widen the scope again: code outside this root reaching
 the pipeline's path.
 
@@ -66,12 +66,20 @@ STAGE = "mature"
 STAGE_LEGAL_VALUES = ("mature",)
 
 
+_CREATE_NO_WINDOW = 0x08000000  # Windows process-creation flag
+
+
 def _git(*args: str) -> Optional[str]:
     """Run a git command, or return None. Never raises: a missing git is a
     provenance gap to *report*, not a reason to abort a run."""
+    # CREATE_NO_WINDOW: started from a windowless parent (Task Scheduler, a watcher)
+    # each git child would otherwise open a visible console. stdin is closed so a
+    # git that decides to prompt fails at once instead of waiting out the timeout.
+    extra = {"creationflags": _CREATE_NO_WINDOW} if os.name == "nt" else {}
     try:
         out = subprocess.run(
             ["git", *args], capture_output=True, text=True, timeout=15,
+            stdin=subprocess.DEVNULL, **extra,
         )
     except Exception:
         return None

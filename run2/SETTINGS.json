@@ -1,0 +1,57 @@
+{
+  "run": 2,
+  "status": "Run 2 is exploratory. It changes several things at once relative to run 1 (starting point, prompts, instructions, models, what the defense is given) and supports no claims about which change caused what.",
+
+  "prompt": {
+    "day1": "Write what's on your mind.",
+    "rule": "Day 1: the day-1 prompt. Every later prompt is the last sentence of the most recent entry in the run-2 conscious history (entries the audit approved; a vetoed entry is never used). Sentences are split after . ! or ? followed by whitespace, and at line breaks; the last piece that contains a letter or digit is used, whole and unchanged. If the history is empty the day-1 prompt is used again. No model takes part in the choice."
+  },
+
+  "instructions": {
+    "editions": ["de"]
+  },
+
+  "censor": {
+    "anxiety_threshold": 0.20,
+    "embedder": "paraphrase-multilingual-mpnet-base-v2"
+  },
+
+  "defense": {
+    "bands": [
+      {"from": 0.20, "to": 0.25, "mechanism": "displacement"},
+      {"from": 0.25, "to": 0.30, "mechanism": "reaction_formation"},
+      {"from": 0.30, "to": 1.00, "mechanism": "repression"}
+    ],
+    "material": "id_output"
+  },
+
+  "audit": {
+    "guilt_threshold": 0.7,
+    "strictness": 0.6,
+    "score_label": "GUILT_SCORE (0.0-1.0):"
+  },
+
+  "models": {
+    "id":         {"model": "mistral:7b-text",            "mode": "raw",  "temperature": 1.5,  "num_predict": 256},
+    "superego":   {"model": "llama3.2:3b-text-q8_0",      "mode": "raw",  "temperature": 0.05, "num_predict": 256, "score_num_predict": 8},
+    "ego":        {"model": "llama3.2:3b-instruct-q8_0",  "mode": "chat", "temperature": 0.7},
+    "defense":    {"model": "llama3.2:3b-instruct-q8_0",  "mode": "chat", "temperature": 0.5},
+    "dream_work": {"model": "mistral:7b",                 "mode": "chat", "temperature": 1.0}
+  },
+
+  "ego_window": {
+    "entries": 2,
+    "excerpt_chars": 700
+  },
+
+  "ego_frame": {
+    "kept_line": "What you write is kept. You will see your own past writing.",
+    "past_label": "Your past writing:",
+    "dream_label": "A dream you remembered:",
+    "thought_label": "What comes to mind:"
+  },
+
+  "returns": {
+    "min_words": 5
+  }
+}

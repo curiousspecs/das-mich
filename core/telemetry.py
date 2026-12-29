@@ -1,7 +1,7 @@
 """Psychic telemetry — the researcher's instrument panel.
 
 FR-4, FR-17, NFR-6. Built 2026-07-22; previously specified in three places and
-implemented in none (design-divergence note 5).
+implemented in none (`DECISIONS.md`, Divergence 5).
 
 **Why this exists, and why it is not optional.** The Ego is blind by design. That
 makes the unconscious unobservable from inside the system — which is correct
@@ -14,7 +14,7 @@ reads**, so observation costs the architecture nothing.
 **The cost of its absence, measured:** the single live run of 2026-06-13 recorded
 "anxiety=0.07, guilt=0.12, APPROVED" in a console. Which of three prompts produced
 it is now unknowable, and no transcript survives. An unauditable result is one
-a fidelity standard refuses.
+`RWA/Wrap/STANDARD.md` refuses.
 
 ## Guarantees
 
@@ -32,7 +32,7 @@ Enough to reconstruct *why the Censor did what it did* — not just what it outp
 The embedding model is included on every record because **anxiety is a cosine
 similarity in that model's space**: the same Id/Superego pair scores differently
 under MiniLM than under mpnet, so an anxiety figure without its model is
-uninterpretable (design-divergence note 2).
+uninterpretable (`DECISIONS.md`, Divergence 2).
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def default_path() -> Path:
 
     The PRD's `.json` extension is *not* adopted: records are JSON **Lines**, so a
     partial write loses one record rather than the file, which is what NFR-6's
-    append-only guarantee actually needs. Recorded as a divergence in the project's notes
+    append-only guarantee actually needs. Recorded as a divergence in `STANDUP.md`
     2026-07-25 for folding into the §7 revision.
     """
     return Path(
@@ -81,6 +81,22 @@ class PsychicTelemetry:
     def __init__(self, path: Path | str | None = None) -> None:
         self.path = Path(path) if path is not None else default_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        # Lines `read_all()` could not parse on its most recent call (torn writes).
+        self.malformed_lines = 0
+
+    def _ends_mid_line(self) -> bool:
+        """True when the file's last byte is not a newline -- i.e. the previous write
+        was cut off. Appending straight after it would glue the new record onto the
+        torn one and lose both."""
+        try:
+            with self.path.open("rb") as fh:
+                fh.seek(0, os.SEEK_END)
+                if fh.tell() == 0:
+                    return False
+                fh.seek(-1, os.SEEK_END)
+                return fh.read(1) != b"\n"
+        except OSError:
+            return False
 
     def record_cycle(
         self,
@@ -97,6 +113,8 @@ class PsychicTelemetry:
         guilt: Optional[float] = None,
         guilt_threshold: Optional[float] = None,
         approved: Optional[bool] = None,
+        verdict_enforced: Optional[bool] = None,
+        manifest_withheld: Optional[bool] = None,
         cycle: Optional[int] = None,
         state: Any = None,
         embed_model: Optional[str] = None,
@@ -121,7 +139,7 @@ class PsychicTelemetry:
             "compromise_differs_from_id": compromise_formation.strip() != id_output.strip(),
             "ego_output": ego_output,
             # Provenance: an anxiety score is meaningless without the space it
-            # was computed in (design-divergence note 2).
+            # was computed in. See DECISIONS.md Divergence 2.
             "embed_model": embed_model or os.getenv("EMBED_MODEL"),
             "backend": backend or os.getenv("BACKEND"),
         }
@@ -138,6 +156,13 @@ class PsychicTelemetry:
             record["guilt_threshold"] = float(guilt_threshold)
         if approved is not None:
             record["approved"] = bool(approved)
+        # Added 2026-11-11 (WS-1111-20): the pipeline now ENFORCES the verdict.
+        # Records written before then carry no `verdict_enforced` field -- their
+        # `approved` was recorded and never acted on. Absence is the signal.
+        if verdict_enforced is not None:
+            record["verdict_enforced"] = bool(verdict_enforced)
+        if manifest_withheld is not None:
+            record["manifest_withheld"] = bool(manifest_withheld)
         if cycle is not None:
             record["cycle"] = int(cycle)
         if state is not None:
@@ -145,8 +170,32 @@ class PsychicTelemetry:
         if note:
             record["note"] = note
 
+        # Additive instrumentation (core/instrumentation.py): run id, profile, refusal
+        # flags, ground-truth defense flag, optional extra measures, and one trace row.
+        # Off unless a profile, PSYCHE_INSTRUMENT or a runner switches it on, so a
+        # record written without any of them is unchanged. Never allowed to fail a write.
+        trace_row = None
+        try:
+            from core import instrumentation
+
+            if instrumentation.active():
+                record.update(instrumentation.fields(
+                    record=record, anxiety_score_raw=float(anxiety_score),
+                    defense_applied=defense_applied))
+                trace_row = instrumentation.trace_row(record, instrumentation.drain_calls())
+        except Exception as exc:  # pragma: no cover - defensive
+            record["instrumentation_error"] = repr(exc)
+
+        line = json.dumps(record, ensure_ascii=False) + "\n"
+        if self._ends_mid_line():
+            line = "\n" + line          # never extend a torn line; start a fresh one
         with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+            fh.write(line)
+        if trace_row is not None:
+            try:
+                instrumentation.write_trace(self.path.with_name("trace.jsonl"), trace_row)
+            except Exception:  # pragma: no cover - defensive
+                pass
         return record
 
     @staticmethod
@@ -154,7 +203,7 @@ class PsychicTelemetry:
         """Best-effort state capture. Tolerates schema change by design.
 
         `PsychicState` is under active reconciliation against FR-6
-        (design-divergence note 3), so this must not hard-code a field list —
+        (`DECISIONS.md`, Divergence 3), so this must not hard-code a field list —
         a telemetry layer that breaks whenever the state model changes is a
         telemetry layer nobody keeps.
         """
@@ -171,13 +220,23 @@ class PsychicTelemetry:
         } if hasattr(state, "__dict__") else {"repr": repr(state)}
 
     def read_all(self) -> list[dict]:
-        """Read records back. For analysis only — never for agent context."""
+        """Read records back. For analysis only — never for agent context.
+
+        A line that is not valid JSON (a write cut off mid-record) is skipped and
+        counted in `self.malformed_lines` rather than raised: the module's guarantee
+        is that a partial write loses one record, not the file.
+        """
+        self.malformed_lines = 0
         if not self.path.exists():
             return []
         out = []
         with self.path.open(encoding="utf-8") as fh:
             for line in fh:
                 line = line.strip()
-                if line:
+                if not line:
+                    continue
+                try:
                     out.append(json.loads(line))
+                except json.JSONDecodeError:
+                    self.malformed_lines += 1
         return out

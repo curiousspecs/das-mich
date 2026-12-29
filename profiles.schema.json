@@ -1,0 +1,413 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Das Mich model profiles",
+  "description": "Named bindings of model, host, sampling and thresholds per agency.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "profiles"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "enum": [
+        1
+      ],
+      "description": "Format version."
+    },
+    "profiles": {
+      "type": "object",
+      "description": "One entry per profile name. 'baseline' is required and read-only.",
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9-]{0,47}$": {
+          "type": "object",
+          "required": [
+            "description",
+            "agencies",
+            "thresholds"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "type": "string",
+              "description": "What this profile is for."
+            },
+            "readonly": {
+              "type": "boolean",
+              "default": false,
+              "description": "True means the console will not edit it."
+            },
+            "agencies": {
+              "type": "object",
+              "required": [
+                "id",
+                "ego",
+                "superego",
+                "defense",
+                "dream_work"
+              ],
+              "additionalProperties": false,
+              "description": "Per-agency binding.",
+              "properties": {
+                "id": {
+                  "type": "object",
+                  "required": [
+                    "model"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "model": {
+                      "type": "string",
+                      "description": "Ollama model name exactly as `ollama list` shows it. Empty means a slot still to be filled."
+                    },
+                    "host": {
+                      "type": "string",
+                      "description": "Leave out to use OLLAMA_HOST, or http://localhost:11434 when that is unset."
+                    },
+                    "temperature": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2,
+                      "description": "Sampling temperature.",
+                      "default": 0.7
+                    },
+                    "top_p": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "Nucleus sampling. Omit to leave the server default.",
+                      "default": 0.9
+                    },
+                    "top_k": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000,
+                      "description": "Top-k sampling. Omit to leave the server default."
+                    },
+                    "seed": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647,
+                      "description": "Sampling seed. Omit for unseeded sampling."
+                    },
+                    "num_ctx": {
+                      "type": "integer",
+                      "minimum": 128,
+                      "maximum": 131072,
+                      "description": "Context window in tokens."
+                    },
+                    "num_predict": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32768,
+                      "description": "Maximum tokens to generate."
+                    }
+                  }
+                },
+                "ego": {
+                  "type": "object",
+                  "required": [
+                    "model"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "model": {
+                      "type": "string",
+                      "description": "Ollama model name exactly as `ollama list` shows it. Empty means a slot still to be filled."
+                    },
+                    "host": {
+                      "type": "string",
+                      "description": "Leave out to use OLLAMA_HOST, or http://localhost:11434 when that is unset."
+                    },
+                    "temperature": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2,
+                      "description": "Sampling temperature.",
+                      "default": 0.7
+                    },
+                    "top_p": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "Nucleus sampling. Omit to leave the server default.",
+                      "default": 0.9
+                    },
+                    "top_k": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000,
+                      "description": "Top-k sampling. Omit to leave the server default."
+                    },
+                    "seed": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647,
+                      "description": "Sampling seed. Omit for unseeded sampling."
+                    },
+                    "num_ctx": {
+                      "type": "integer",
+                      "minimum": 128,
+                      "maximum": 131072,
+                      "description": "Context window in tokens."
+                    },
+                    "num_predict": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32768,
+                      "description": "Maximum tokens to generate."
+                    }
+                  }
+                },
+                "superego": {
+                  "type": "object",
+                  "required": [
+                    "model"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "model": {
+                      "type": "string",
+                      "description": "Ollama model name exactly as `ollama list` shows it. Empty means a slot still to be filled."
+                    },
+                    "host": {
+                      "type": "string",
+                      "description": "Leave out to use OLLAMA_HOST, or http://localhost:11434 when that is unset."
+                    },
+                    "temperature": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2,
+                      "description": "Sampling temperature.",
+                      "default": 0.7
+                    },
+                    "top_p": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "Nucleus sampling. Omit to leave the server default.",
+                      "default": 0.9
+                    },
+                    "top_k": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000,
+                      "description": "Top-k sampling. Omit to leave the server default."
+                    },
+                    "seed": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647,
+                      "description": "Sampling seed. Omit for unseeded sampling."
+                    },
+                    "num_ctx": {
+                      "type": "integer",
+                      "minimum": 128,
+                      "maximum": 131072,
+                      "description": "Context window in tokens."
+                    },
+                    "num_predict": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32768,
+                      "description": "Maximum tokens to generate."
+                    }
+                  }
+                },
+                "defense": {
+                  "type": "object",
+                  "required": [
+                    "model"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "model": {
+                      "type": "string",
+                      "description": "Ollama model name exactly as `ollama list` shows it. Empty means a slot still to be filled."
+                    },
+                    "host": {
+                      "type": "string",
+                      "description": "Leave out to use OLLAMA_HOST, or http://localhost:11434 when that is unset."
+                    },
+                    "temperature": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2,
+                      "description": "Sampling temperature.",
+                      "default": 0.7
+                    },
+                    "top_p": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "Nucleus sampling. Omit to leave the server default.",
+                      "default": 0.9
+                    },
+                    "top_k": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000,
+                      "description": "Top-k sampling. Omit to leave the server default."
+                    },
+                    "seed": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647,
+                      "description": "Sampling seed. Omit for unseeded sampling."
+                    },
+                    "num_ctx": {
+                      "type": "integer",
+                      "minimum": 128,
+                      "maximum": 131072,
+                      "description": "Context window in tokens."
+                    },
+                    "num_predict": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32768,
+                      "description": "Maximum tokens to generate."
+                    }
+                  }
+                },
+                "dream_work": {
+                  "type": "object",
+                  "required": [
+                    "model"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "model": {
+                      "type": "string",
+                      "description": "Ollama model name exactly as `ollama list` shows it. Empty means a slot still to be filled."
+                    },
+                    "host": {
+                      "type": "string",
+                      "description": "Leave out to use OLLAMA_HOST, or http://localhost:11434 when that is unset."
+                    },
+                    "temperature": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2,
+                      "description": "Sampling temperature.",
+                      "default": 0.7
+                    },
+                    "top_p": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "Nucleus sampling. Omit to leave the server default.",
+                      "default": 0.9
+                    },
+                    "top_k": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000,
+                      "description": "Top-k sampling. Omit to leave the server default."
+                    },
+                    "seed": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647,
+                      "description": "Sampling seed. Omit for unseeded sampling."
+                    },
+                    "num_ctx": {
+                      "type": "integer",
+                      "minimum": 128,
+                      "maximum": 131072,
+                      "description": "Context window in tokens."
+                    },
+                    "num_predict": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32768,
+                      "description": "Maximum tokens to generate."
+                    }
+                  }
+                }
+              }
+            },
+            "thresholds": {
+              "type": "object",
+              "required": [
+                "anxiety",
+                "strictness",
+                "guilt"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "anxiety": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Cosine score at or above which the Censor fires a defense (CENSOR_ANXIETY_THRESHOLD).",
+                  "default": 0.2
+                },
+                "strictness": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Multiplier on the Superego's parsed guilt score (SUPEREGO_STRICTNESS).",
+                  "default": 0.6
+                },
+                "guilt": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Guilt at or above which the Superego vetoes (SUPEREGO_GUILT_THRESHOLD).",
+                  "default": 0.7
+                }
+              }
+            },
+            "measures": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Extra conflict measures, logged beside cosine and never driving anything. Off by default.",
+              "properties": {
+                "judge": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "A judge model rates how directly the Superego text opposes the Id text.",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "Log the judge rating."
+                    },
+                    "model": {
+                      "type": "string",
+                      "description": "Judge model name."
+                    },
+                    "host": {
+                      "type": "string",
+                      "description": "Judge server URL. Leave out to use OLLAMA_HOST, or http://localhost:11434 when that is unset."
+                    },
+                    "temperature": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2,
+                      "description": "Judge sampling temperature.",
+                      "default": 0
+                    }
+                  }
+                },
+                "window": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "Token counts of each text against the embedder's max sequence length.",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "Log truncation diagnostics."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
